@@ -8,6 +8,7 @@ A reusable, fail-open model-routing core with native OpenCode integration and pl
 
 - `@local/model-router-core` — harness-agnostic classification, TypeSafe Jev adapter, catalog, scoring, ledger, and routing contracts.
 - `@local/opencode-router` — OpenCode 2.4.1 v2 server plugin.
+- `@local/model-router-proxy` — initial OpenAI-compatible loopback proxy scaffold for GUI clients.
 - `docs/adapter-spec.md` — adapter contracts and rollout specifications for Pi, Claude Code, and GUI clients.
 
 ## How routing works

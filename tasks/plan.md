@@ -119,13 +119,13 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Phase 4: Local proxy and cross-harness integrations
 
-- [ ] **Task 10: Add `packages/local-proxy` as a reusable HTTP adapter**
+- [ ] **Task 10: Add `packages/local-proxy` as a reusable HTTP adapter** *(initial scaffold and contract tests implemented; production hardening pending)*
   - Acceptance: an OpenAI-compatible localhost endpoint accepts prompts, routes through core, forwards supported upstream requests, records usage, and returns provider-compatible responses.
   - Verification: request/response contract tests, mocked upstream tests, and one real local-provider smoke test.
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
 
-- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation**
+- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation** *(adapter specifications and proxy README added; clean-shell verification pending)*
   - Acceptance: README documents OpenCode v2 plugin registration, proxy configuration, ledger/cache locations, and manual scenarios for direct plugin routing, proxy routing, and simulated 429.
   - Verification: follow the instructions from a clean shell and record observed output.
   - Dependencies: Task 10.

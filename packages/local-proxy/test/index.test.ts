@@ -1,0 +1,55 @@
+import { describe, expect, it } from "bun:test";
+import { createProxyHandler } from "../src/index.ts";
+
+const models = [
+  { providerId: "upstream", modelId: "fast", fullId: "upstream/fast", isFree: true },
+];
+
+describe("local proxy", () => {
+  it("routes an OpenAI-compatible request and preserves the response", async () => {
+    let sent: any;
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test/v1", apiKey: "secret" } },
+      availableModels: models,
+    }, async (url, init) => {
+      sent = { url: String(url), headers: init?.headers, body: JSON.parse(String(init?.body)) };
+      return Response.json({ id: "chatcmpl_test", choices: [{ message: { content: "OK" } }] });
+    });
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: "upstream/fast", messages: [{ role: "user", content: "Reply OK" }] }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect(sent.url).toBe("https://provider.test/v1/chat/completions");
+    expect(sent.body.model).toBe("fast");
+    expect(new Headers(sent.headers).get("authorization")).toBe("Bearer secret");
+  });
+
+  it("provides health, status, and model endpoints", async () => {
+    const handler = createProxyHandler({ providers: {}, availableModels: models });
+    expect((await handler(new Request("http://localhost/healthz"))).status).toBe(200);
+    expect((await handler(new Request("http://localhost/router/status"))).status).toBe(200);
+    const modelsResponse = await handler(new Request("http://localhost/v1/models"));
+    expect((await modelsResponse.json() as any).data[0].id).toBe("upstream/fast");
+  });
+
+  it("fails open to the requested model when routing is disabled", async () => {
+    let body: any;
+    const handler = createProxyHandler({
+      enabled: false,
+      providers: { upstream: { baseUrl: "https://provider.test" } },
+      availableModels: models,
+    }, async (_url, init) => {
+      body = JSON.parse(String(init?.body));
+      return Response.json({ ok: true });
+    });
+    await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", messages: [] }),
+    }));
+    expect(body.model).toBe("upstream/fast");
+  });
+});
