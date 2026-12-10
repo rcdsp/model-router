@@ -26,6 +26,23 @@ function promptFromContext(messages: unknown[]): string {
   return messages.map(textFromMessage).filter(Boolean).join("\n");
 }
 
+function textFromPromptInput(input: unknown): string {
+  if (!input || typeof input !== "object") return "";
+  const value = input as { text?: unknown; parts?: unknown[] };
+  if (typeof value.text === "string") return value.text;
+  if (Array.isArray(value.parts)) {
+    return value.parts
+      .filter((part): part is { type: "text"; text: string } => {
+        if (!part || typeof part !== "object") return false;
+        const item = part as Record<string, unknown>;
+        return item.type === "text" && typeof item.text === "string";
+      })
+      .map((part) => part.text)
+      .join("\n");
+  }
+  return "";
+}
+
 function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {
   const result: AvailableModel[] = [];
   for (const entry of models) {
@@ -55,21 +72,44 @@ export const ModelRouterPlugin = Plugin.define({
       if (diagnostics) console.error(`[model-router] ${event}`, metadata);
     };
 
+    await ctx.session.hook("prompt", (event) => {
+      const prompt = textFromPromptInput(event.prompt);
+      const existing = contexts.get(event.sessionID);
+      contexts.set(event.sessionID, {
+        messages: existing?.messages ?? [{ role: "user", content: [{ type: "text", text: prompt }] }],
+        requireTools: existing?.requireTools,
+      });
+      log("prompt", { sessionID: event.sessionID, promptLength: prompt.length });
+    });
+
     await ctx.session.hook("context", (event) => {
       contexts.set(event.sessionID, {
         messages: event.messages,
         requireTools: Object.keys(event.tools).length > 0,
       });
+      log("context", { sessionID: event.sessionID, messages: event.messages.length, tools: Object.keys(event.tools).length });
     });
 
     await ctx.session.hook("experimental.model.resolve", async (event) => {
-      if (event.kind !== "primary" || !(await getAutoRoutingEnabled(ctx.location.directory))) return;
+      const enabled = await getAutoRoutingEnabled(ctx.location.directory);
+      if (event.kind !== "primary") {
+        log("resolve-skipped", { sessionID: event.sessionID, kind: event.kind });
+        return;
+      }
+      if (!enabled) {
+        log("resolve-skipped", { sessionID: event.sessionID, reason: "disabled", directory: ctx.location.directory });
+        return;
+      }
       const context = contexts.get(event.sessionID);
       const prompt = context ? promptFromContext(context.messages) : "";
-      if (!prompt) return;
+      if (!prompt) {
+        log("resolve-skipped", { sessionID: event.sessionID, reason: "no-prompt", contextFound: Boolean(context) });
+        return;
+      }
 
       try {
         const availableModels = modelsFromRegistry((await ctx.model.list()).data);
+        log("models", { sessionID: event.sessionID, count: availableModels.length, first: availableModels[0]?.fullId });
         if (!availableModels.length) return;
         const request: RouteRequest = {
           prompt,

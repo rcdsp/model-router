@@ -24,6 +24,12 @@ describe("OpenCode v2 plugin", () => {
     };
 
     await plugin.setup(context as never);
+    await hooks.get("prompt")?.({
+      sessionID: "session",
+      messageID: "message",
+      prompt: { text: "Explain this function" },
+      delivery: "queue",
+    });
     await hooks.get("context")?.({
       sessionID: "session",
       messages: [{ role: "user", content: [{ type: "text", text: "Explain this function" }] }],
