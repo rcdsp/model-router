@@ -1,0 +1,23 @@
+{
+  "name": "model-router",
+  "version": "0.1.0",
+  "description": "Local model routing engine and OpenCode plugin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/rcdsp/model-router.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rcdsp/model-router/issues"
+  },
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "check": "bunx tsc -p tsconfig.base.json --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.3"
+  }
+}

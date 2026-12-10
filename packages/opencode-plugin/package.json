@@ -1,0 +1,7 @@
+{
+  "name": "@local/opencode-router",
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": { "@local/model-router-core": "workspace:*", "@opencode-ai/plugin": "1.18.29", "@opencode-ai/sdk": "1.18.29" },
+  "exports": "./src/index.ts"
+}
