@@ -87,6 +87,7 @@ export const ModelRouterPlugin = Plugin.define({
   async setup(ctx) {
     const contexts = new Map<string, SessionContext>();
     const classifications = new Map<string, { prompt: string; value: Classification }>();
+    const decisions = new Map<string, { providerId: string; modelId: string; effort: string }>();
     const jevConfig = jevConfigFrom(ctx.options);
     const jev: JevClassifier | undefined = jevConfig ? createJevClassifier(jevConfig) : undefined;
     const diagnostics = ctx.options.diagnostics === true || process.env.MODEL_ROUTER_DEBUG === "1";
@@ -114,6 +115,18 @@ export const ModelRouterPlugin = Plugin.define({
         requireTools: Object.keys(event.tools).length > 0,
       });
       log("context", { sessionID: event.sessionID, messages: event.messages.length, tools: Object.keys(event.tools).length });
+    });
+
+    await ctx.session.hook("model.request", (event) => {
+      const decision = event.kind === "primary" ? decisions.get(event.sessionID) : undefined;
+      if (decision) {
+        const model = event.model as { providerID: string; id: string; variant?: string };
+        model.providerID = decision.providerId;
+        model.id = decision.modelId;
+        model.variant = decision.effort;
+        log("model-applied", { sessionID: event.sessionID, model: `${model.providerID}/${model.id}`, effort: model.variant });
+      }
+      log("model-request", { sessionID: event.sessionID, kind: event.kind, model: `${event.model.providerID}/${event.model.id}` });
     });
 
     await ctx.session.hook("experimental.model.resolve", async (event) => {
@@ -156,12 +169,13 @@ export const ModelRouterPlugin = Plugin.define({
           estimatedContextTokens: context?.estimatedContextTokens,
         };
         const decision = await routeMainPrompt(request);
+        decisions.set(event.sessionID, { providerId: decision.model.providerId, modelId: decision.model.modelId, effort: decision.effort });
         log("classified", { sessionID: event.sessionID, source: classification.source, complexity: classification.complexity });
         const resolvedModel = event.model as { providerID: string; id: string; variant?: string };
         resolvedModel.providerID = decision.model.providerId;
         resolvedModel.id = decision.model.modelId;
         resolvedModel.variant = decision.effort;
-        log("routed", { sessionID: event.sessionID, model: decision.model.fullId, effort: decision.effort });
+        log("routed", { sessionID: event.sessionID, model: decision.model.fullId, effort: decision.effort, resolved: `${resolvedModel.providerID}/${resolvedModel.id}` });
       } catch (error) {
         log("skipped", { reason: "routing-error", error: error instanceof Error ? error.name : "unknown" });
       }
