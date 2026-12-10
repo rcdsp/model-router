@@ -20,7 +20,7 @@ Source plan: `tasks/plan.md`
 
 ## Phase 2: OpenCode tools, commands, and observability
 
-- [ ] Task 4: Register v2 routed tool and command (project commands implemented; routed tool pending)
+- [ ] Task 4: Register v2 routed tool and command (project commands visible; `spawn_routed_agent` pending)
 - [ ] Task 5: Add project-scoped toggle and diagnostics (toggle/status commands implemented; final command UX verification pending)
 - [ ] Task 6: Integrate usage and cooldown hooks
 
@@ -39,21 +39,21 @@ Source plan: `tasks/plan.md`
 
 ## Checkpoint: Core correctness
 
-- [ ] `bun test` passes
-- [ ] `bun run check` passes
+- [x] `bun test` passes
+- [x] `bun run check` passes
 - [ ] Catalog/classifier tests are network-independent
 - [ ] Routing is deterministic under fixtures
 
 ## Phase 4: Local proxy and cross-harness integrations
 
-- [ ] Task 10: Add `packages/local-proxy` as a reusable HTTP adapter
-- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation (adapter specifications added; installation/proxy guide pending)
+- [ ] Task 10: Add `packages/local-proxy` as a reusable HTTP adapter (initial scaffold and contract tests implemented; production hardening pending)
+- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation (README/specs added; clean-shell verification pending)
 - [ ] Task 12: Run review and define the usable milestone
 
 ## Checkpoint: Usable router integrations
 
-- [ ] OpenCode v2 loads the plugin
-- [ ] Primary requests resolve to selected models
+- [x] OpenCode v2 loads the plugin
+- [x] Primary requests resolve to selected models
 - [ ] Routed tools and commands work
 - [ ] Cooldowns and usage persist
 - [ ] The local proxy routes an OpenAI-compatible provider

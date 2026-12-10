@@ -67,7 +67,7 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Phase 2: OpenCode tools, commands, and observability
 
-- [ ] **Task 4: Register v2 routed tool and command**
+- [ ] **Task 4: Register v2 routed tool and command** *(project commands are implemented and visible; `spawn_routed_agent` remains pending)*
   - Acceptance: `ctx.tool.transform` registers `spawn_routed_agent`; `ctx.command.transform` registers project-scoped routing controls; both use the v2 JSON-schema/API contracts and SDK-backed session execution.
   - Verification: tool/command registration tests and manual command-list inspection.
   - Dependencies: Task 3.
@@ -112,8 +112,8 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Checkpoint: Core correctness
 
-- [ ] Core and plugin tests pass with `bun test`.
-- [ ] `bun run check` passes with no suppressions.
+- [x] Core and plugin tests pass with `bun test`.
+- [x] `bun run check` passes with no suppressions.
 - [ ] Catalog and classifier tests are network-independent.
 - [ ] Routing behavior is deterministic under a fixed clock and fixture catalog.
 
@@ -125,7 +125,7 @@ Turn the routing core into a reusable model-routing service with a verified Open
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
 
-- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation** *(adapter specifications and proxy README added; clean-shell verification pending)*
+- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation** *(README, adapter specifications, and proxy README added; clean-shell verification pending)*
   - Acceptance: README documents OpenCode v2 plugin registration, proxy configuration, ledger/cache locations, and manual scenarios for direct plugin routing, proxy routing, and simulated 429.
   - Verification: follow the instructions from a clean shell and record observed output.
   - Dependencies: Task 10.
@@ -141,8 +141,8 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Checkpoint: Usable router integrations
 
-- [ ] OpenCode v2 loads the plugin successfully.
-- [ ] Normal primary requests resolve to a selected model and effort.
+- [x] OpenCode v2 loads the plugin successfully.
+- [x] Normal primary requests resolve to a selected model and effort.
 - [ ] `spawn_routed_agent` and the routing command are visible and executable.
 - [ ] Cooldowns and usage persist.
 - [ ] The local proxy routes at least one OpenAI-compatible provider.
