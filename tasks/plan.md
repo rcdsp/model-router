@@ -29,19 +29,19 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Phase 1: Verified OpenCode v2 routing
 
-- [ ] **Task 1: Migrate to the OpenCode 2.4.1 v2 plugin API**
+- [x] **Task 1: Migrate to the OpenCode 2.4.1 v2 plugin API**
   - Acceptance: the package uses `@opencode/plugin@2.4.1`; the v2 `Plugin.define({ id, setup })` entrypoint loads without warnings; legacy `@opencode-ai/plugin` imports are removed from the adapter.
   - Verification: `opencode --version`; `opencode reload`; `opencode plugin list`; `bun run check`.
   - Dependencies: None.
   - Scope: Medium.
 
-- [ ] **Task 2: Build the v2 context/model adapter**
+- [x] **Task 2: Build the v2 context/model adapter**
   - Acceptance: `ctx.session.context` messages and `ctx.model.list` data become core routing inputs; provider/model metadata, variants, tools, context, and costs are preserved; malformed data fails open.
   - Verification: adapter unit tests plus a real OpenCode context-hook fixture.
   - Dependencies: Task 1.
   - Scope: Medium.
 
-- [ ] **Task 3: Route through `experimental.model.resolve`**
+- [x] **Task 3: Route through `experimental.model.resolve`**
   - Acceptance: the adapter classifies the current session context and changes the resolved provider/model/variant before primary generation; title/compaction/generate requests are not accidentally routed as primary prompts; failures preserve the original model.
   - Verification: mocked hook tests and a real OpenCode request with a metadata-only diagnostic.
   - Dependencies: Tasks 1–2.
@@ -53,6 +53,17 @@ Turn the routing core into a reusable model-routing service with a verified Open
 - [ ] Focused plugin tests pass.
 - [ ] A local OpenCode session loads the plugin without a startup error.
 - [ ] A test chat produces a visible routing diagnostic and still completes normally.
+
+### Phase 1.5: BYO Jev front-door classifier
+
+- [ ] **Task 9: Add classifier timeout and Jev provider seams** *(pulled forward)*
+  - Acceptance: the main OpenCode route optionally calls a TypeSafe Jev-compatible classifier using `JEV_API_KEY` or an explicit plugin option; no network call occurs without configuration; calls are bounded by 800 ms; timeout, rate-limit, malformed-response, and transport errors fall back to the local heuristic.
+  - Classification output is normalized into the existing core contract (`complexity`, `role`, `orchestration`, `score`), with no prompt or credential content in diagnostics.
+  - Sub-agent routing continues to use the local heuristic by default and does not call Jev.
+  - Verification: fake-client tests cover Jev success, timeout, rate limit, malformed response, disabled mode, and secret-free diagnostics; one manual OpenCode request proves a Jev classification is used.
+  - Dependencies: Tasks 1–3.
+  - Files likely touched: `packages/core/src/classifier.ts`, `packages/core/src/jev.ts`, `packages/opencode-plugin/src/index.ts`, settings, tests.
+  - Scope: Medium.
 
 ### Phase 2: OpenCode tools, commands, and observability
 
@@ -98,12 +109,6 @@ Turn the routing core into a reusable model-routing service with a verified Open
   - Files likely touched: `packages/core/src/scorer.ts`, `packages/core/src/catalog.ts`, `packages/core/src/ledger.ts`, tests.
   - Scope: Medium.
 
-- [ ] **Task 9: Add classifier timeout and Jev provider seams**
-  - Acceptance: heuristic classification remains synchronous/fast; Jev calls are optional, bounded by 800ms, and injectable; timeout/rate-limit/error falls back to heuristic; no network call occurs without configuration.
-  - Verification: fake-client tests cover Jev success, timeout, rate limit, malformed response, and disabled mode; benchmark records heuristic latency.
-  - Dependencies: Task 8.
-  - Files likely touched: `packages/core/src/classifier.ts`, `packages/core/src/jev.ts`, tests.
-  - Scope: Medium.
 
 ### Checkpoint: Core correctness
 

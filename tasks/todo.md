@@ -5,8 +5,12 @@ Source plan: `tasks/plan.md`
 ## Phase 1: Verified OpenCode v2 routing
 
 - [x] Task 1: Migrate to the OpenCode 2.4.1 v2 plugin API (`@opencode/plugin@2.4.1`)
-- [ ] Task 2: Build the v2 context/model adapter
-- [ ] Task 3: Route through `experimental.model.resolve`
+- [x] Task 2: Build the v2 context/model adapter
+- [x] Task 3: Route through `experimental.model.resolve`
+
+## Immediate next slice: BYO Jev front-door classification
+
+- [ ] Task 9 (pulled forward): Add injectable Jev client, `JEV_API_KEY`/plugin configuration, 800ms timeout, heuristic fallback, and main-route-only Jev behavior.
 
 ## Checkpoint: First OpenCode v2 route
 
