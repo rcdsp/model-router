@@ -51,10 +51,13 @@ function textFromPromptInput(input: unknown): string {
 }
 
 export function jevConfigFrom(options: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env) {
-  const apiKey = typeof options.jevApiKey === "string" ? options.jevApiKey : env.JEV_API_KEY;
-  const apiUrl = typeof options.jevApiUrl === "string" ? options.jevApiUrl : env.JEV_API_URL;
-  if (!apiKey || !apiUrl) return undefined;
-  return { apiKey, apiUrl, timeoutMs: 800 };
+  const apiKey = typeof options.typesafeApiKey === "string"
+    ? options.typesafeApiKey
+    : typeof options.jevApiKey === "string"
+      ? options.jevApiKey
+      : env.TYPESAFE_API_KEY ?? env.JEV_API_KEY;
+  if (!apiKey) return undefined;
+  return { apiKey, timeoutMs: 800 };
 }
 
 function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {

@@ -57,7 +57,7 @@ Turn the routing core into a reusable model-routing service with a verified Open
 ### Phase 1.5: BYO Jev front-door classifier
 
 - [ ] **Task 9: Add classifier timeout and Jev provider seams** *(pulled forward)*
-  - Acceptance: the main OpenCode route optionally calls a TypeSafe Jev-compatible classifier using `JEV_API_KEY` or an explicit plugin option; no network call occurs without configuration; calls are bounded by 800 ms; timeout, rate-limit, malformed-response, and transport errors fall back to the local heuristic.
+  - Acceptance: the main OpenCode route optionally calls TypeSafe Jev through the official `@typesafe-ai/sdk` using `TYPESAFE_API_KEY` or an explicit plugin option; no network call occurs without configuration; calls are bounded by 800 ms; timeout, rate-limit, malformed-response, and transport errors fall back to the local heuristic.
   - Classification output is normalized into the existing core contract (`complexity`, `role`, `orchestration`, `score`), with no prompt or credential content in diagnostics.
   - Sub-agent routing continues to use the local heuristic by default and does not call Jev.
   - Verification: fake-client tests cover Jev success, timeout, rate limit, malformed response, disabled mode, and secret-free diagnostics; one manual OpenCode request proves a Jev classification is used.
