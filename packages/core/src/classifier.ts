@@ -1,6 +1,6 @@
-import type { AvailableModel, Complexity, TaskRole } from "./types.ts";
+import type { AvailableModel, Classification, Complexity, TaskRole } from "./types.ts";
 
-export interface Classification { complexity: Complexity; role: TaskRole; orchestration: boolean; score: number; source: "heuristic" | "jev" }
+export type { Classification } from "./types.ts";
 const high = /architect|architecture|refactor|debug|race condition|migration|design/i;
 const low = /find|explain|rename|docs?|lookup|search/i;
 

@@ -1,5 +1,12 @@
 import { Plugin } from "@opencode/plugin";
-import { routeMainPrompt, type AvailableModel, type RouteRequest } from "@local/model-router-core";
+import {
+  classifyWithJev,
+  createJevClassifier,
+  routeMainPrompt,
+  type AvailableModel,
+  type JevClassifier,
+  type RouteRequest,
+} from "@local/model-router-core";
 import { getAutoRoutingEnabled } from "./settings.ts";
 
 interface SessionContext {
@@ -43,6 +50,13 @@ function textFromPromptInput(input: unknown): string {
   return "";
 }
 
+export function jevConfigFrom(options: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env) {
+  const apiKey = typeof options.jevApiKey === "string" ? options.jevApiKey : env.JEV_API_KEY;
+  const apiUrl = typeof options.jevApiUrl === "string" ? options.jevApiUrl : env.JEV_API_URL;
+  if (!apiKey || !apiUrl) return undefined;
+  return { apiKey, apiUrl, timeoutMs: 800 };
+}
+
 function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {
   const result: AvailableModel[] = [];
   for (const entry of models) {
@@ -67,6 +81,8 @@ export const ModelRouterPlugin = Plugin.define({
   id: "local.model-router",
   async setup(ctx) {
     const contexts = new Map<string, SessionContext>();
+    const jevConfig = jevConfigFrom(ctx.options);
+    const jev: JevClassifier | undefined = jevConfig ? createJevClassifier(jevConfig) : undefined;
     const diagnostics = ctx.options.diagnostics === true || process.env.MODEL_ROUTER_DEBUG === "1";
     const log = (event: string, metadata: Record<string, unknown> = {}) => {
       if (diagnostics) console.error(`[model-router] ${event}`, metadata);
@@ -111,13 +127,20 @@ export const ModelRouterPlugin = Plugin.define({
         const availableModels = modelsFromRegistry((await ctx.model.list()).data);
         log("models", { sessionID: event.sessionID, count: availableModels.length, first: availableModels[0]?.fullId });
         if (!availableModels.length) return;
+        const classification = await classifyWithJev({
+          prompt,
+          contextTokens: context?.estimatedContextTokens,
+          availableModels,
+        }, jev);
         const request: RouteRequest = {
           prompt,
           availableModels,
+          classification,
           requireTools: context?.requireTools,
           estimatedContextTokens: context?.estimatedContextTokens,
         };
         const decision = await routeMainPrompt(request);
+        log("classified", { sessionID: event.sessionID, source: classification.source, complexity: classification.complexity });
         const resolvedModel = event.model as { providerID: string; id: string; variant?: string };
         resolvedModel.providerID = decision.model.providerId;
         resolvedModel.id = decision.model.modelId;

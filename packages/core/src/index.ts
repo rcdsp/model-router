@@ -1,6 +1,7 @@
 export * from "./types.ts";
 export * from "./catalog.ts";
 export * from "./classifier.ts";
+export * from "./jev.ts";
 export * from "./ledger.ts";
 export { route } from "./scorer.ts";
 

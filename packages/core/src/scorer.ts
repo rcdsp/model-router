@@ -5,7 +5,7 @@ import type { RouteDecision, RouteRequest, Tier, ThinkingEffort } from "./types.
 
 export async function route(request: RouteRequest, ledger = new UsageLedger()): Promise<RouteDecision> {
   await ledger.load();
-  const classification = request.complexity ? undefined : classifyPrompt(request.prompt, request.estimatedContextTokens, request.availableModels);
+  const classification = request.classification ?? (request.complexity ? undefined : classifyPrompt(request.prompt, request.estimatedContextTokens, request.availableModels));
   const complexity = request.complexity ?? classification!.complexity;
   const tier: Tier = complexity === "high" ? "heavy" : complexity === "medium" ? "balanced" : "light";
   const effort: ThinkingEffort = complexity === "high" ? "high" : complexity === "medium" ? "medium" : "low";

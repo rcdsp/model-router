@@ -1,7 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import plugin from "../src/index.ts";
+import plugin, { jevConfigFrom } from "../src/index.ts";
 
 describe("OpenCode v2 plugin", () => {
+  it("reads Jev configuration without exposing secrets", () => {
+    expect(jevConfigFrom({}, { JEV_API_KEY: "env-key", JEV_API_URL: "https://jev.test" })).toEqual({
+      apiKey: "env-key", apiUrl: "https://jev.test", timeoutMs: 800,
+    });
+    expect(jevConfigFrom({ jevApiKey: "option-key", jevApiUrl: "https://option.test" }, {})).toEqual({
+      apiKey: "option-key", apiUrl: "https://option.test", timeoutMs: 800,
+    });
+    expect(jevConfigFrom({}, { JEV_API_KEY: "only-key" })).toBeUndefined();
+  });
+
   it("has the documented plugin identity and setup contract", () => {
     expect(plugin.id).toBe("local.model-router");
     expect(plugin.setup).toBeFunction();

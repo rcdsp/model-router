@@ -47,6 +47,38 @@ opencode plugin list
 
 Routing is designed to fail open: if model discovery or routing fails, the host should retain its original model selection. The future local proxy will provide the same behavior for HTTP clients.
 
+### Optional Jev front-door classification
+
+The main OpenCode request can use a user-supplied Jev-compatible classifier before model scoring. It is disabled unless both variables are set:
+
+```bash
+export JEV_API_KEY="your-typesafe-key"
+export JEV_API_URL="https://your-jev-endpoint.example/classify"
+```
+
+The plugin sends a `POST` JSON request:
+
+```json
+{
+  "prompt": "...",
+  "contextTokens": 1234,
+  "availableModels": []
+}
+```
+
+The endpoint must return:
+
+```json
+{
+  "complexity": "low | medium | high",
+  "role": "lookup | search | implementation | refactor | review | tests | docs | architecture",
+  "orchestration": false,
+  "score": 0.42
+}
+```
+
+Jev calls have an 800 ms timeout and fall back to the local heuristic on errors, rate limits, timeouts, or invalid responses. Jev is used only for main-request classification; sub-agent routing remains local and heuristic. Plugin options `jevApiKey` and `jevApiUrl` may be used instead of environment variables, but environment variables are recommended for secrets.
+
 ## Architecture
 
 See [`PLAN.md`](./PLAN.md) for the project specification and [`tasks/plan.md`](./tasks/plan.md) for the implementation plan.

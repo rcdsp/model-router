@@ -5,6 +5,14 @@ export type TaskRole =
 export type Complexity = "low" | "medium" | "high";
 export type Tier = "light" | "balanced" | "heavy";
 
+export interface Classification {
+  complexity: Complexity;
+  role: TaskRole;
+  orchestration: boolean;
+  score: number;
+  source: "heuristic" | "jev";
+}
+
 export interface AvailableModel {
   providerId: string;
   modelId: string;
@@ -14,6 +22,7 @@ export interface AvailableModel {
 
 export interface RouteRequest {
   prompt: string;
+  classification?: Classification;
   availableModels: AvailableModel[];
   role?: TaskRole;
   complexity?: Complexity;
