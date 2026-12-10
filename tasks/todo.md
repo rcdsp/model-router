@@ -1,31 +1,30 @@
-# OpenCode Plugin Implementation Tasks
+# Model Router Implementation Tasks
 
 Source plan: `tasks/plan.md`
 
-## Phase 1: Contract and first end-to-end route
+## Phase 1: Verified OpenCode v2 routing
 
-- [x] Task 1: Verify and codify the OpenCode 2.4.1 plugin contract
-- [x] Task 2: Add adapter model discovery and message extraction
-- [x] Task 3: Implement the minimal `chat.message` routing hook
+- [x] Task 1: Migrate to the OpenCode 2.4.1 v2 plugin API (`@opencode/plugin@2.4.1`)
+- [ ] Task 2: Build the v2 context/model adapter
+- [ ] Task 3: Route through `experimental.model.resolve`
 
-## Checkpoint: First route
+## Checkpoint: First OpenCode v2 route
 
-- [ ] `bun run check` passes
-- [ ] Focused plugin tests pass
-- [ ] OpenCode loads the plugin
-- [ ] A test chat completes with routing diagnostics
+- [ ] Type checking and focused tests pass
+- [ ] OpenCode loads the v2 plugin without warnings
+- [ ] A real request resolves through the router
 
-## Phase 2: Usable sub-agent and observability path
+## Phase 2: OpenCode tools, commands, and observability
 
-- [x] Task 4: Register `spawn_routed_agent` as an OpenCode custom tool
-- [ ] Task 5: Add project-scoped toggle, diagnostics, and feature configuration
-- [ ] Task 6: Integrate usage and cooldown events
+- [ ] Task 4: Register v2 routed tool and command
+- [ ] Task 5: Add project-scoped toggle and diagnostics
+- [ ] Task 6: Integrate usage and cooldown hooks
 
 ## Checkpoint: Tool and resilience
 
-- [ ] Custom tool is visible and executable
+- [ ] Routed tool and command are visible
 - [ ] Simulated 429 triggers cooldown and fallback
-- [ ] Ledger persists and creates directories
+- [ ] Usage ledger persists
 - [ ] Diagnostics contain no prompt/API key content
 
 ## Phase 3: Catalog correctness and core quality
@@ -41,17 +40,17 @@ Source plan: `tasks/plan.md`
 - [ ] Catalog/classifier tests are network-independent
 - [ ] Routing is deterministic under fixtures
 
-## Phase 4: OpenCode verification and release readiness
+## Phase 4: Local proxy and cross-harness integrations
 
-- [ ] Task 10: Build a local OpenCode 2.4.1 integration harness
-- [ ] Task 11: Add installation and manual test documentation
+- [ ] Task 10: Add `packages/local-proxy` as a reusable HTTP adapter
+- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation
 - [ ] Task 12: Run review and define the usable milestone
 
-## Checkpoint: Usable plugin
+## Checkpoint: Usable router integrations
 
-- [ ] OpenCode loads the plugin
-- [ ] Normal chat routes correctly
-- [ ] `spawn_routed_agent` works
-- [ ] Usage/cooldowns persist
-- [ ] Offline operation works
+- [ ] OpenCode v2 loads the plugin
+- [ ] Primary requests resolve to selected models
+- [ ] Routed tools and commands work
+- [ ] Cooldowns and usage persist
+- [ ] The local proxy routes an OpenAI-compatible provider
 - [ ] Manual instructions are reproducible

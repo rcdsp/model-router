@@ -2,7 +2,7 @@
 
 A local TypeScript monorepo for routing prompts and sub-agents across available OpenCode models using model capabilities, prompt complexity, usage history, and cooldowns.
 
-> **Status:** Early development. The OpenCode adapter currently provides a routed `chat.message` hook and a `spawn_routed_agent` SDK-backed tool. APIs may change.
+> **Status:** Early development. The OpenCode adapter is being migrated to OpenCode 2.4.1's v2 server plugin API. The reusable routing core is active; v2 session-hook routing and the local HTTP proxy are in progress.
 
 ## Packages
 
@@ -14,10 +14,12 @@ A local TypeScript monorepo for routing prompts and sub-agents across available 
 - [Bun](https://bun.sh/)
 - OpenCode `2.4.1` for the current plugin integration
 
-The plugin currently targets the versions bundled with OpenCode 2.4.1:
+The OpenCode adapter targets OpenCode `2.4.1` and will use its v2 plugin API:
 
-- `@opencode-ai/plugin` `1.18.29`
-- `@opencode-ai/sdk` `1.18.29`
+- `@opencode/plugin` `2.4.1`
+- `@opencode/client` `2.4.1`
+
+The repository still contains a legacy adapter implementation scheduled for migration.
 
 ## Development
 
@@ -43,7 +45,7 @@ opencode reload
 opencode plugin list
 ```
 
-The plugin fails open: if model discovery or routing fails, OpenCode retains its original model selection.
+Routing is designed to fail open: if model discovery or routing fails, the host should retain its original model selection. The future local proxy will provide the same behavior for HTTP clients.
 
 ## Architecture
 

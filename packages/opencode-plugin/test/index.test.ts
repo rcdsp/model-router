@@ -1,55 +1,42 @@
 import { describe, expect, it } from "bun:test";
-import { ModelRouterPlugin } from "../src/index.ts";
+import plugin from "../src/index.ts";
 
-describe("OpenCode plugin contract", () => {
-  it("returns a chat.message hook", async () => {
-    const hooks = await ModelRouterPlugin({
-      client: {
-        provider: {
-          list: async () => ({
-            data: {
-              all: [{ id: "test", name: "Test", env: [], models: {
-                fast: { id: "fast", name: "Fast", reasoning: false, tool_call: true, limit: { context: 1000, output: 100 } },
-              } }],
-              connected: ["test"],
-              default: {},
-            },
-          }),
-        },
-      },
-      directory: "/tmp/project",
-    } as never);
-
-    expect(hooks["chat.message"]).toBeFunction();
-    expect(hooks.tool?.spawn_routed_agent).toBeDefined();
+describe("OpenCode v2 plugin", () => {
+  it("has the documented plugin identity and setup contract", () => {
+    expect(plugin.id).toBe("local.model-router");
+    expect(plugin.setup).toBeFunction();
   });
 
-  it("routes a chat message using discovered models", async () => {
-    const hooks = await ModelRouterPlugin({
-      client: {
-        provider: {
-          list: async () => ({
-            data: {
-              all: [{ id: "test", name: "Test", env: [], models: {
-                fast: { id: "fast", name: "Fast", reasoning: false, tool_call: true, limit: { context: 1000, output: 100 } },
-              } }],
-              connected: ["test"],
-              default: {},
-            },
-          }),
+  it("routes a primary model resolve using session context", async () => {
+    const hooks = new Map<string, (input: any) => Promise<void> | void>();
+    const context = {
+      options: {},
+      location: { directory: "/tmp/project" },
+      session: {
+        hook: async (name: string, callback: (input: any) => Promise<void> | void) => {
+          hooks.set(name, callback);
+          return { dispose: async () => undefined };
         },
       },
-      directory: "/tmp/project",
-    } as never);
-
-    const hookInput: { sessionID: string; variant: string | undefined } = { sessionID: "session", variant: undefined };
-    const output = {
-      message: { model: { providerID: "old", modelID: "old" } },
-      parts: [{ type: "text", text: "Explain this function" }],
+      model: {
+        list: async () => ({ data: [{ providerID: "test", id: "fast", cost: { input: 0, output: 0 } }] }),
+      },
     };
-    await hooks["chat.message"]!(hookInput as never, output as never);
 
-    expect(output.message.model).toEqual({ providerID: "test", modelID: "fast" });
-    expect(hookInput.variant).toBe("low");
+    await plugin.setup(context as never);
+    await hooks.get("context")?.({
+      sessionID: "session",
+      messages: [{ role: "user", content: [{ type: "text", text: "Explain this function" }] }],
+      tools: {},
+    });
+    const resolved = { providerID: "old", id: "old", variant: "default" };
+    await hooks.get("experimental.model.resolve")?.({
+      sessionID: "session",
+      agent: "build",
+      kind: "primary",
+      model: resolved,
+    });
+
+    expect(resolved).toEqual({ providerID: "test", id: "fast", variant: "low" });
   });
 });

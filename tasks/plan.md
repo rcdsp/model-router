@@ -1,24 +1,25 @@
-# Implementation Plan: Usable OpenCode Model Router Plugin
+# Implementation Plan: Usable Model Router and OpenCode Integration
 
 Source spec: `PLAN.md`
 
 ## Overview
 
-Turn the current routing core and framework-neutral adapter into a loadable, observable, testable OpenCode plugin. The first usable milestone will route incoming chat messages using models exposed by the host, expose a routed sub-agent tool, persist usage/cooldowns, and provide deterministic tests plus a documented manual test flow. Jev, live `models.dev` synchronization, and sophisticated 429 handoff will be added behind verified seams rather than blocking the first end-to-end plugin.
+Turn the routing core into a reusable model-routing service with a verified OpenCode 2.4.1 v2 server adapter and a future local HTTP proxy adapter. The first usable OpenCode milestone will route requests through documented session hooks, expose a routed sub-agent tool/command, persist usage/cooldowns, and provide deterministic tests plus a documented manual test flow. The proxy remains an important cross-harness path for Pi, T3 Code, and other GUI clients, but does not replace a working OpenCode adapter when OpenCode exposes the required hooks.
 
 ## Current State and Gaps
 
 - `packages/core` has initial types, heuristic classification, catalog defaults, ledger, and scorer, but lacks focused tests and robust filesystem/error handling.
-- `packages/opencode-plugin/src/index.ts` is not currently an OpenCode `Plugin`; it exports a factory with the wrong runtime contract for automatic loading.
-- The adapter does not discover models, mutate the OpenCode message hook output, register a tool, or record OpenCode events.
+- `packages/opencode-plugin` currently targets the old `@opencode-ai/plugin` API and must migrate to the OpenCode 2.4.1 v2 package/API (`@opencode/plugin@2.4.1`).
+- The v2 runtime has been verified to invoke `ctx.session.hook("context")`, `ctx.session.hook("model.request")`, and `ctx.session.hook("experimental.model.resolve")` during a real request. The adapter still needs to use those hooks for routing and accounting.
 - The catalog reads a cache but does not yet fetch `models.dev` or use an offline `@opencode-ai/models` snapshot.
 - The scorer currently uses a fixed quota and default capabilities; these need explicit configuration and tests before being treated as production routing behavior.
 
 ## Architecture Decisions
 
-- Target the user's installed OpenCode CLI version, `2.4.1`. Verify the runtime plugin contract first, then pin exact compatible `@opencode-ai/plugin` and `@opencode-ai/sdk` versions rather than assuming the CLI and npm package versions match.
-- Keep routing decisions harness-agnostic. The adapter translates OpenCode SDK/provider/model/message structures into core contracts and translates `RouteDecision` back into hook mutations.
-- Ship a small vertical slice first: load plugin → route a message → log decision. Add tool execution and accounting afterward.
+- Target OpenCode CLI `2.4.1` using the matching v2 package `@opencode/plugin@2.4.1` and its exact `@opencode/client@2.4.1` dependency. Do not use the legacy `@opencode-ai/plugin` API for the v2 adapter.
+- Keep routing decisions harness-agnostic. The OpenCode adapter translates `session.context`/model registry data into core contracts and applies decisions through `experimental.model.resolve`.
+- Ship a small vertical slice first: load v2 plugin → observe context → resolve a model → log decision. Add tools, commands, and accounting afterward.
+- Keep a future `packages/local-proxy` adapter in the architecture. It will serve clients that cannot expose an equivalent per-request hook and can provide a common OpenAI-compatible endpoint.
 - Provide a project-scoped auto-routing toggle exposed through an OpenCode command if the supported command mechanism permits it; otherwise provide the closest documented command/config mechanism without modifying global state unexpectedly.
 - Use dependency injection for model discovery, clock, filesystem, and session execution where tests need deterministic behavior.
 - Treat external network data as optional. A stale cache or offline snapshot must preserve a usable plugin; network failure must never block a chat turn.
@@ -26,55 +27,50 @@ Turn the current routing core and framework-neutral adapter into a loadable, obs
 
 ## Task List
 
-### Phase 1: Contract and first end-to-end route
+### Phase 1: Verified OpenCode v2 routing
 
-- [ ] **Task 1: Verify and codify the OpenCode 2.4.1 plugin contract**
-  - Acceptance: the running OpenCode 2.4.1 plugin loading behavior is verified; exact compatible plugin/SDK versions are pinned; hook, command, tool, and client API fields are documented; the plugin entrypoint shape has a compile-time smoke test.
-  - Verification: `opencode --version`; `bun run check`; compile and manually load a minimal fixture in OpenCode 2.4.1.
+- [ ] **Task 1: Migrate to the OpenCode 2.4.1 v2 plugin API**
+  - Acceptance: the package uses `@opencode/plugin@2.4.1`; the v2 `Plugin.define({ id, setup })` entrypoint loads without warnings; legacy `@opencode-ai/plugin` imports are removed from the adapter.
+  - Verification: `opencode --version`; `opencode reload`; `opencode plugin list`; `bun run check`.
   - Dependencies: None.
-  - Files likely touched: `packages/opencode-plugin/src/index.ts`, `packages/opencode-plugin/src/types.ts`, `packages/opencode-plugin/test/plugin-contract.test.ts`, `README.md`.
   - Scope: Medium.
 
-- [ ] **Task 2: Add adapter model discovery and message extraction**
-  - Acceptance: provider/model data is converted to `AvailableModel[]`; user text is extracted from `output.parts`; malformed or missing model metadata is handled without throwing.
-  - Verification: unit tests cover text parts, empty parts, duplicate models, and provider-list failure.
+- [ ] **Task 2: Build the v2 context/model adapter**
+  - Acceptance: `ctx.session.context` messages and `ctx.model.list` data become core routing inputs; provider/model metadata, variants, tools, context, and costs are preserved; malformed data fails open.
+  - Verification: adapter unit tests plus a real OpenCode context-hook fixture.
   - Dependencies: Task 1.
-  - Files likely touched: `packages/opencode-plugin/src/adapter.ts`, `packages/opencode-plugin/test/adapter.test.ts`.
   - Scope: Medium.
 
-- [ ] **Task 3: Implement the minimal `chat.message` routing hook**
-  - Acceptance: the exported plugin loads in OpenCode's plugin contract; a new chat message calls `routeMainPrompt`; the selected provider/model and variant are written to the documented output object; routing failures leave the message unchanged and emit a diagnostic.
-  - Verification: mocked hook test proves low/medium/high prompts select expected effort and model; plugin import smoke test passes.
+- [ ] **Task 3: Route through `experimental.model.resolve`**
+  - Acceptance: the adapter classifies the current session context and changes the resolved provider/model/variant before primary generation; title/compaction/generate requests are not accidentally routed as primary prompts; failures preserve the original model.
+  - Verification: mocked hook tests and a real OpenCode request with a metadata-only diagnostic.
   - Dependencies: Tasks 1–2.
-  - Files likely touched: `packages/opencode-plugin/src/index.ts`, `packages/opencode-plugin/src/adapter.ts`, `packages/opencode-plugin/test/index.test.ts`.
   - Scope: Medium.
 
-### Checkpoint: First route
+### Checkpoint: First OpenCode v2 route
 
 - [ ] `bun run check` passes.
 - [ ] Focused plugin tests pass.
 - [ ] A local OpenCode session loads the plugin without a startup error.
 - [ ] A test chat produces a visible routing diagnostic and still completes normally.
 
-### Phase 2: Usable sub-agent and observability path
+### Phase 2: OpenCode tools, commands, and observability
 
-- [ ] **Task 4: Register `spawn_routed_agent` as an OpenCode custom tool**
-  - Acceptance: the tool has a stable schema for prompt, role, complexity, and context estimate; it routes the request; it invokes an injected session executor; it returns structured success/failure output.
-  - Verification: tool schema and execution tests cover successful execution and no eligible model.
+- [ ] **Task 4: Register v2 routed tool and command**
+  - Acceptance: `ctx.tool.transform` registers `spawn_routed_agent`; `ctx.command.transform` registers project-scoped routing controls; both use the v2 JSON-schema/API contracts and SDK-backed session execution.
+  - Verification: tool/command registration tests and manual command-list inspection.
   - Dependencies: Task 3.
-  - Files likely touched: `packages/opencode-plugin/src/spawner.ts`, `packages/opencode-plugin/src/index.ts`, `packages/opencode-plugin/test/spawner.test.ts`.
   - Scope: Medium.
 
-- [ ] **Task 5: Add project-scoped toggle, diagnostics, and feature configuration**
+- [ ] **Task 5: Add project-scoped toggle and diagnostics**
   - Acceptance: an OpenCode command toggles auto-routing on/off for the current project using local settings; plugin options support diagnostic logging and cache/ledger paths; logs never include prompt contents or secrets; disabled mode is a no-op. If OpenCode cannot register commands from a plugin, document and implement the supported project-local command/config fallback.
   - Verification: command/config tests prove state changes, a fresh process reads the state, and manual log inspection confirms no sensitive data.
-  - Dependencies: Task 3.
-  - Files likely touched: `packages/opencode-plugin/src/config.ts`, `packages/opencode-plugin/src/index.ts`, `packages/opencode-plugin/test/config.test.ts`.
+  - Dependencies: Task 4.
   - Scope: Small.
 
-- [ ] **Task 6: Integrate usage and cooldown events**
-  - Acceptance: `message.updated` records available token counts; `session.error` recognizes 429/quota errors and marks the model cooled down; malformed event payloads are ignored safely; ledger directory creation works. Provider quota ceilings are optional and clearly distinguished from observed local usage.
-  - Verification: event fixture tests assert persisted records and cooldown expiry; temporary-directory test confirms persistence; tests verify behavior when no provider quota is configured.
+- [ ] **Task 6: Integrate usage and cooldown hooks**
+  - Acceptance: `context`, `model.request`, `http.response`, and retry/session events record available token counts where exposed; 429/quota errors mark the model cooled down; malformed event payloads are ignored safely; ledger directory creation works. Provider quota ceilings are optional and clearly distinguished from observed local usage.
+  - Verification: hook fixture tests assert persisted records and cooldown expiry; temporary-directory test confirms persistence; tests verify behavior when no provider quota is configured.
   - Dependencies: Tasks 3 and 5.
   - Files likely touched: `packages/core/src/ledger.ts`, `packages/opencode-plugin/src/events.ts`, `packages/opencode-plugin/src/index.ts`, tests.
   - Scope: Medium.
@@ -116,17 +112,16 @@ Turn the current routing core and framework-neutral adapter into a loadable, obs
 - [ ] Catalog and classifier tests are network-independent.
 - [ ] Routing behavior is deterministic under a fixed clock and fixture catalog.
 
-### Phase 4: OpenCode verification and release readiness
+### Phase 4: Local proxy and cross-harness integrations
 
-- [ ] **Task 10: Build a local OpenCode 2.4.1 integration harness**
-  - Acceptance: a fake OpenCode client/server can load the plugin, invoke `chat.message`, invoke the project toggle command/config path, list the custom tool, execute it through the SDK seam, and emit usage/error events.
-  - Verification: one end-to-end test exercises route → tool → ledger/cooldown. A mocked executor reproduces the SDK's verified 429 error shape; an optional live smoke test confirms the real SDK session call.
-  - Dependencies: Tasks 4–9.
-  - Files likely touched: `packages/opencode-plugin/test/integration/*`, test utilities, package scripts.
+- [ ] **Task 10: Add `packages/local-proxy` as a reusable HTTP adapter**
+  - Acceptance: an OpenAI-compatible localhost endpoint accepts prompts, routes through core, forwards supported upstream requests, records usage, and returns provider-compatible responses.
+  - Verification: request/response contract tests, mocked upstream tests, and one real local-provider smoke test.
+  - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
 
-- [ ] **Task 11: Add installation and manual test documentation**
-  - Acceptance: README documents local plugin registration, workspace linking, required restart/reload behavior, diagnostic mode, ledger/cache locations, and three manual scenarios: simple route, complex route/tool, simulated 429.
+- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation**
+  - Acceptance: README documents OpenCode v2 plugin registration, proxy configuration, ledger/cache locations, and manual scenarios for direct plugin routing, proxy routing, and simulated 429.
   - Verification: follow the instructions from a clean shell and record observed output.
   - Dependencies: Task 10.
   - Files likely touched: `README.md`, `packages/opencode-plugin/README.md`.
@@ -139,13 +134,13 @@ Turn the current routing core and framework-neutral adapter into a loadable, obs
   - Files likely touched: documentation and any fixes identified by verification.
   - Scope: Medium.
 
-### Checkpoint: Usable plugin
+### Checkpoint: Usable router integrations
 
-- [ ] OpenCode loads the plugin successfully.
-- [ ] Normal chat routes to a selected available model and effort.
-- [ ] `spawn_routed_agent` is visible and executable.
+- [ ] OpenCode v2 loads the plugin successfully.
+- [ ] Normal primary requests resolve to a selected model and effort.
+- [ ] `spawn_routed_agent` and the routing command are visible and executable.
 - [ ] Cooldowns and usage persist.
-- [ ] Offline operation works using cache/default snapshot.
+- [ ] The local proxy routes at least one OpenAI-compatible provider.
 - [ ] Manual test instructions are reproducible.
 
 ## Risks and Mitigations
@@ -161,8 +156,6 @@ Turn the current routing core and framework-neutral adapter into a loadable, obs
 | Prompt or credential leakage through diagnostics | High | Structured metadata-only logs and tests asserting sensitive fields are absent. |
 | Scope expands into a full production proxy before plugin validation | Medium | Defer Pi/HTTP proxy and advanced Jev behavior until the plugin vertical slice passes. |
 
-## Open Questions
-
 ## Resolved Decisions
 
 1. **Target runtime:** OpenCode CLI `2.4.1`. Task 1 must determine and pin the compatible npm plugin/SDK versions; CLI version and npm package version are not assumed to be identical.
@@ -174,9 +167,10 @@ Turn the current routing core and framework-neutral adapter into a loadable, obs
 
 ## Remaining Open Questions
 
-1. Does OpenCode 2.4.1 support plugin-registered commands directly, or must the toggle use a documented project-local command/config convention?
-2. What exact `@opencode-ai/plugin` and `@opencode-ai/sdk` versions are compatible with the installed 2.4.1 runtime?
+1. Which OpenCode v2 package surface should be treated as the long-term dependency: the documented `@opencode/plugin@2.4.1` API or a separately published compatibility package?
+2. Which upstream protocols should the first local-proxy milestone support beyond OpenAI-compatible HTTP (OpenCode Go WebSocket, decision models, Anthropic, Google)?
+3. Should project-local routing state be shared between the OpenCode plugin and local proxy, or controlled through a common CLI/config file?
 
 ## Source Notes
 
-OpenCode `v2.4.1` was verified locally with `opencode --version`. Its bundled runtime dependencies are `@opencode-ai/plugin@1.18.29` and `@opencode-ai/sdk@1.18.29`; the workspace now pins those exact versions. The installed declarations define the classic plugin shape, `PluginInput`, `Hooks`, `chat.message`, provider listing, session creation/prompting, and custom `tool` registration. The plugin was installed into the global config through `/Users/rcdsp/.config/opencode/plugins/model-router` and appeared in `opencode plugin list`; `opencode reload` succeeded. Official web documentation could not be fetched in this environment because the web tool returned an account-credit error; framework-specific implementation should still verify the matching official OpenCode documentation when available.
+OpenCode `v2.4.1` was verified locally with `opencode --version`. A real request confirmed that the v2 runtime invokes `ctx.session.hook("context")`, `ctx.session.hook("model.request")`, and `ctx.session.hook("experimental.model.resolve")`. Current official documentation describes `ctx.session.hook("model.request")`, `ctx.session.hook("http.request")`, `ctx.session.hook("http.response")`, and `ctx.session.hook("experimental.model.resolve")`; it also documents v2 tool and command transforms. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/. The v1 docs remain available at https://opencode.ai/v1/docs/plugins/ and describe the legacy `chat.message` API. The existing workspace still uses the legacy `@opencode-ai/plugin` package and needs migration to the documented v2 package before the adapter is considered complete.
