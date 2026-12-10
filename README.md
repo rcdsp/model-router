@@ -1,25 +1,34 @@
 # Model Router
 
-A local TypeScript monorepo for routing prompts and sub-agents across available OpenCode models using model capabilities, prompt complexity, usage history, and cooldowns.
+A reusable, fail-open model-routing core with native OpenCode integration and planned adapters for Pi, Claude Code, and OpenAI-compatible GUI clients such as T3 Code.
 
-> **Status:** Early development. The OpenCode adapter is being migrated to OpenCode 2.4.1's v2 server plugin API. The reusable routing core is active; v2 session-hook routing and the local HTTP proxy are in progress.
+> **Status:** OpenCode first functional milestone. Jev classification, heuristic fallback, actual per-request model routing, project toggle, and diagnostics are working. Usage/cooldown accounting, routed sub-agent tools, and the local proxy remain in progress.
 
 ## Packages
 
-- `@local/model-router-core` — harness-agnostic classification, catalog, scoring, ledger, and routing logic.
-- `@local/opencode-router` — OpenCode plugin adapter.
+- `@local/model-router-core` — harness-agnostic classification, TypeSafe Jev adapter, catalog, scoring, ledger, and routing contracts.
+- `@local/opencode-router` — OpenCode 2.4.1 v2 server plugin.
+- `docs/adapter-spec.md` — adapter contracts and rollout specifications for Pi, Claude Code, and GUI clients.
+
+## How routing works
+
+```text
+user turn
+  → prompt capture
+  → optional TypeSafe Jev classification (one call per turn)
+  → local heuristic fallback on timeout/error
+  → capability/quota/cooldown scoring
+  → OpenCode model resolve + request mutation
+  → selected provider/model/effort
+```
+
+Jev is used only for main-request classification. Sub-agent routing remains local and heuristic by default. Every external or filesystem failure fails open to the host-selected model.
 
 ## Requirements
 
 - [Bun](https://bun.sh/)
-- OpenCode `2.4.1` for the current plugin integration
-
-The OpenCode adapter targets OpenCode `2.4.1` and will use its v2 plugin API:
-
-- `@opencode/plugin` `2.4.1`
-- `@opencode/client` `2.4.1`
-
-The repository still contains a legacy adapter implementation scheduled for migration.
+- OpenCode `2.4.1`
+- Optional TypeSafe API key for Jev classification
 
 ## Development
 
@@ -29,40 +38,85 @@ bun test
 bun run check
 ```
 
-## Local OpenCode testing
+## OpenCode installation
 
-The plugin is loaded from OpenCode's global configuration. For development, link the package into the global plugin directory and add it to `~/.config/opencode/cli.json`:
+For local development, link the plugin into OpenCode's global plugin directory:
 
 ```bash
 ln -s "$PWD/packages/opencode-plugin" \
   "$HOME/.config/opencode/plugins/model-router"
 ```
 
-Add `./plugins/model-router` to the `plugins` array, then reload:
+Add `./plugins/model-router` to the `plugins` array in `~/.config/opencode/cli.json`, then restart the background service:
 
 ```bash
-opencode reload
+opencode service restart
 opencode plugin list
 ```
 
-Routing is designed to fail open: if model discovery or routing fails, the host should retain its original model selection. The future local proxy will provide the same behavior for HTTP clients.
+A service restart is required after changing environment variables or workspace dependencies. `opencode reload` reloads configuration but may not replace the running module graph.
 
-### Optional Jev front-door classification
+## Jev classification
 
-The main OpenCode request can use Jev before model scoring. The plugin uses TypeSafe's documented `systemone` HTTP API directly because OpenCode runs on Bun and the current JavaScript SDK buffers responses incompatibly there. Set the key before starting/reloading OpenCode:
+The plugin uses TypeSafe's documented HTTP API directly because OpenCode runs on Bun and the current JavaScript SDK has a response-buffering incompatibility there. The plugin sends one batched request to:
+
+```text
+POST https://api.typesafe.ai/v1/systemone
+```
+
+Configure the key in the process that starts OpenCode:
 
 ```bash
 export TYPESAFE_API_KEY="your-typesafe-key"
-opencode reload
+opencode service restart
 ```
 
-The classifier batches three questions into one `jev-latest` request: complexity, primary role, and whether the task should be decomposed. The endpoint is fixed at `https://api.typesafe.ai/v1/systemone`; users only configure the API key. Jev classification is cached for the duration of a user turn.
+The request asks Jev for complexity, primary role, and orchestration. Calls are bounded to 800 ms and fall back to the local classifier on timeout, rate limit, malformed response, or transport failure. No API call occurs without a key.
 
-Jev calls have an 800 ms timeout and fall back to the local heuristic on errors, rate limits, timeouts, or invalid responses. Jev is used only for main-request classification; sub-agent routing remains local and heuristic. Plugin options `jevApiKey` and `jevApiUrl` may be used instead of environment variables, but environment variables are recommended for secrets.
+## Project controls and diagnostics
 
-## Architecture
+Routing is enabled by default and stored per project at:
 
-See [`PLAN.md`](./PLAN.md) for the project specification and [`tasks/plan.md`](./tasks/plan.md) for the implementation plan.
+```text
+.opencode/model-router.json
+```
+
+The plugin registers these OpenCode commands:
+
+- `/model-router-toggle` — enable or disable routing for the current project.
+- `/model-router-status` — emit metadata-only status diagnostics.
+
+When diagnostics are enabled, metadata is written to:
+
+```text
+/tmp/model-router-debug.log
+```
+
+Enable diagnostics for a test process:
+
+```bash
+MODEL_ROUTER_DEBUG=1 opencode service restart
+```
+
+Diagnostics contain model IDs, routing source, complexity, effort, and session IDs—not prompts or credentials.
+
+## Failure behavior
+
+- Missing or invalid Jev configuration falls back to heuristics.
+- Missing model metadata preserves the original model.
+- Routing errors preserve the original model.
+- The router does not invent provider quota limits; the ledger tracks observed usage and cooldowns.
+- Disabling routing preserves the model selected in the OpenCode UI.
+
+## Future adapters
+
+Pi should use its classifier model registry and virtual-model/extension APIs. Claude Code should use its prompt and model-selection hooks where the host supports active-turn mutation. T3 Code and other GUI clients should use the planned loopback OpenAI-compatible proxy. See [`docs/adapter-spec.md`](./docs/adapter-spec.md).
+
+## Planning documents
+
+- [`PLAN.md`](./PLAN.md) — original architecture and goals.
+- [`tasks/plan.md`](./tasks/plan.md) — current implementation plan.
+- [`tasks/todo.md`](./tasks/todo.md) — task checklist.
 
 ## License
 

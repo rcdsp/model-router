@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 import type { UsageEvent } from "./types.ts";
 
 interface State { usage: UsageEvent[]; cooldowns: Record<string, number> }
@@ -12,6 +14,7 @@ export class UsageLedger {
     try { if (await Bun.file(this.file).exists()) this.state = await Bun.file(this.file).json(); } catch { /* reset */ }
   }
   private async save(): Promise<void> {
+    await mkdir(dirname(this.file), { recursive: true });
     await Bun.write(this.file, JSON.stringify(this.state, null, 2));
   }
   async record(event: UsageEvent): Promise<void> {

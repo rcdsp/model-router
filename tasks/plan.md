@@ -10,7 +10,7 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 - `packages/core` has initial types, heuristic classification, catalog defaults, ledger, and scorer, but lacks focused tests and robust filesystem/error handling.
 - `packages/opencode-plugin` currently targets the old `@opencode-ai/plugin` API and must migrate to the OpenCode 2.4.1 v2 package/API (`@opencode/plugin@2.4.1`).
-- The v2 runtime has been verified to invoke `ctx.session.hook("context")`, `ctx.session.hook("model.request")`, and `ctx.session.hook("experimental.model.resolve")` during a real request. The adapter still needs to use those hooks for routing and accounting.
+- The v2 runtime has been verified to invoke `ctx.session.hook("prompt")`, `ctx.session.hook("context")`, `ctx.session.hook("model.request")`, and `ctx.session.hook("experimental.model.resolve")` during real requests. The adapter now uses prompt capture, model resolution, and model-request mutation; usage/accounting remains outstanding.
 - The catalog reads a cache but does not yet fetch `models.dev` or use an offline `@opencode-ai/models` snapshot.
 - The scorer currently uses a fixed quota and default capabilities; these need explicit configuration and tests before being treated as production routing behavior.
 
@@ -49,15 +49,15 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Checkpoint: First OpenCode v2 route
 
-- [ ] `bun run check` passes.
-- [ ] Focused plugin tests pass.
-- [ ] A local OpenCode session loads the plugin without a startup error.
-- [ ] A test chat produces a visible routing diagnostic and still completes normally.
+- [x] `bun run check` passes.
+- [x] Focused plugin tests pass.
+- [x] A local OpenCode session loads the plugin without a startup error.
+- [x] A real chat produces Jev/heuristic and applied-model diagnostics and completes normally.
 
 ### Phase 1.5: BYO Jev front-door classifier
 
-- [ ] **Task 9: Add classifier timeout and Jev provider seams** *(pulled forward)*
-  - Acceptance: the main OpenCode route optionally calls TypeSafe Jev through the official `@typesafe-ai/sdk` using `TYPESAFE_API_KEY` or an explicit plugin option; no network call occurs without configuration; calls are bounded by 800 ms; timeout, rate-limit, malformed-response, and transport errors fall back to the local heuristic.
+- [x] **Task 9: Add classifier timeout and Jev provider seams** *(pulled forward)*
+  - Acceptance: the main OpenCode route optionally calls TypeSafe Jev through the documented TypeSafe `systemone` HTTP API using `TYPESAFE_API_KEY` or an explicit plugin option; no network call occurs without configuration; calls are bounded by 800 ms; timeout, rate-limit, malformed-response, and transport errors fall back to the local heuristic.
   - Classification output is normalized into the existing core contract (`complexity`, `role`, `orchestration`, `score`), with no prompt or credential content in diagnostics.
   - Sub-agent routing continues to use the local heuristic by default and does not call Jev.
   - Verification: fake-client tests cover Jev success, timeout, rate limit, malformed response, disabled mode, and secret-free diagnostics; one manual OpenCode request proves a Jev classification is used.
@@ -73,20 +73,20 @@ Turn the routing core into a reusable model-routing service with a verified Open
   - Dependencies: Task 3.
   - Scope: Medium.
 
-- [ ] **Task 5: Add project-scoped toggle and diagnostics**
+- [ ] **Task 5: Add project-scoped toggle and diagnostics** *(commands and metadata-only debug output implemented; final UX verification pending)*
   - Acceptance: an OpenCode command toggles auto-routing on/off for the current project using local settings; plugin options support diagnostic logging and cache/ledger paths; logs never include prompt contents or secrets; disabled mode is a no-op. If OpenCode cannot register commands from a plugin, document and implement the supported project-local command/config fallback.
   - Verification: command/config tests prove state changes, a fresh process reads the state, and manual log inspection confirms no sensitive data.
   - Dependencies: Task 4.
   - Scope: Small.
 
-- [ ] **Task 6: Integrate usage and cooldown hooks**
+- [ ] **Task 6: Integrate usage and cooldown hooks** *(best-effort `http.response` usage/429 hooks implemented; fixture coverage pending)*
   - Acceptance: `context`, `model.request`, `http.response`, and retry/session events record available token counts where exposed; 429/quota errors mark the model cooled down; malformed event payloads are ignored safely; ledger directory creation works. Provider quota ceilings are optional and clearly distinguished from observed local usage.
   - Verification: hook fixture tests assert persisted records and cooldown expiry; temporary-directory test confirms persistence; tests verify behavior when no provider quota is configured.
   - Dependencies: Tasks 3 and 5.
   - Files likely touched: `packages/core/src/ledger.ts`, `packages/opencode-plugin/src/events.ts`, `packages/opencode-plugin/src/index.ts`, tests.
   - Scope: Medium.
 
-### Checkpoint: Tool and resilience
+### Checkpoint: Tool and resilience *(in progress)*
 
 - [ ] Plugin exposes `spawn_routed_agent` in OpenCode.
 - [ ] Simulated 429 causes cooldown and a later route avoids that model.
@@ -178,4 +178,4 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ## Source Notes
 
-OpenCode `v2.4.1` was verified locally with `opencode --version`. A real request confirmed that the v2 runtime invokes `ctx.session.hook("context")`, `ctx.session.hook("model.request")`, and `ctx.session.hook("experimental.model.resolve")`. Current official documentation describes `ctx.session.hook("model.request")`, `ctx.session.hook("http.request")`, `ctx.session.hook("http.response")`, and `ctx.session.hook("experimental.model.resolve")`; it also documents v2 tool and command transforms. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/. The v1 docs remain available at https://opencode.ai/v1/docs/plugins/ and describe the legacy `chat.message` API. The existing workspace still uses the legacy `@opencode-ai/plugin` package and needs migration to the documented v2 package before the adapter is considered complete.
+OpenCode `v2.4.1` was verified locally with `opencode --version`. Real requests confirmed prompt capture, Jev classification, `experimental.model.resolve`, `model.request` mutation, and actual assistant records using the routed model and variant. The adapter also registers project toggle/status commands and best-effort usage/429 hooks. Remaining OpenCode work is the routed sub-agent tool and stronger fixture coverage. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/.

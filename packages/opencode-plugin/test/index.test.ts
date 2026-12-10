@@ -28,6 +28,12 @@ describe("OpenCode v2 plugin", () => {
           return { dispose: async () => undefined };
         },
       },
+      command: {
+        transform: async (callback: (editor: { add: (definition: any) => void }) => void) => {
+          callback({ add: () => undefined });
+          return { dispose: async () => undefined };
+        },
+      },
       model: {
         list: async () => ({ data: [{ providerID: "test", id: "fast", cost: { input: 0, output: 0 } }] }),
       },

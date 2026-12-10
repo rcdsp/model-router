@@ -8,20 +8,20 @@ Source plan: `tasks/plan.md`
 - [x] Task 2: Build the v2 context/model adapter
 - [x] Task 3: Route through `experimental.model.resolve`
 
-## Immediate next slice: BYO Jev front-door classification
+## Completed front-door classification
 
-- [ ] Task 9 (pulled forward): Add injectable Jev client, `JEV_API_KEY`/plugin configuration, 800ms timeout, heuristic fallback, and main-route-only Jev behavior.
+- [x] Task 9 (pulled forward): TypeSafe Jev API, `TYPESAFE_API_KEY` configuration, 800ms timeout, heuristic fallback, and main-route-only Jev behavior.
 
 ## Checkpoint: First OpenCode v2 route
 
-- [ ] Type checking and focused tests pass
-- [ ] OpenCode loads the v2 plugin without warnings
-- [ ] A real request resolves through the router
+- [x] Type checking and focused tests pass
+- [x] OpenCode loads the v2 plugin without warnings
+- [x] A real request resolves through the router
 
 ## Phase 2: OpenCode tools, commands, and observability
 
-- [ ] Task 4: Register v2 routed tool and command
-- [ ] Task 5: Add project-scoped toggle and diagnostics
+- [ ] Task 4: Register v2 routed tool and command (project commands implemented; routed tool pending)
+- [ ] Task 5: Add project-scoped toggle and diagnostics (toggle/status commands implemented; final command UX verification pending)
 - [ ] Task 6: Integrate usage and cooldown hooks
 
 ## Checkpoint: Tool and resilience
@@ -35,7 +35,7 @@ Source plan: `tasks/plan.md`
 
 - [ ] Task 7: Implement catalog synchronization with cache and offline fallback
 - [ ] Task 8: Make scoring and quota policy explicit and testable
-- [ ] Task 9: Add classifier timeout and Jev provider seams
+- [x] Task 9: Add classifier timeout and Jev provider seams
 
 ## Checkpoint: Core correctness
 
@@ -47,7 +47,7 @@ Source plan: `tasks/plan.md`
 ## Phase 4: Local proxy and cross-harness integrations
 
 - [ ] Task 10: Add `packages/local-proxy` as a reusable HTTP adapter
-- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation
+- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation (adapter specifications added; installation/proxy guide pending)
 - [ ] Task 12: Run review and define the usable milestone
 
 ## Checkpoint: Usable router integrations

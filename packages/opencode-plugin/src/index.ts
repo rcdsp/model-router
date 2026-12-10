@@ -3,13 +3,15 @@ import { Plugin } from "@opencode/plugin";
 import {
   classifyWithJev,
   createJevClassifier,
+  markCooldown,
+  recordUsage,
   routeMainPrompt,
   type AvailableModel,
   type Classification,
   type JevClassifier,
   type RouteRequest,
 } from "@local/model-router-core";
-import { getAutoRoutingEnabled } from "./settings.ts";
+import { getAutoRoutingEnabled, setAutoRoutingEnabled } from "./settings.ts";
 
 interface SessionContext {
   messages: unknown[];
@@ -98,6 +100,29 @@ export const ModelRouterPlugin = Plugin.define({
     };
     log("setup", { jevConfigured: Boolean(jev) });
 
+    await ctx.command.transform((commands) => {
+      commands.add({
+        name: "model-router-toggle",
+        description: "Toggle model-router routing for this project",
+        execute: async () => {
+          const enabled = !(await getAutoRoutingEnabled(ctx.location.directory));
+          await setAutoRoutingEnabled(ctx.location.directory, enabled);
+          log("toggle", { enabled, directory: ctx.location.directory });
+        },
+      });
+      commands.add({
+        name: "model-router-status",
+        description: "Log model-router status for this project",
+        execute: async () => {
+          log("status", {
+            enabled: await getAutoRoutingEnabled(ctx.location.directory),
+            jevConfigured: Boolean(jev),
+            cachedSessions: decisions.size,
+          });
+        },
+      });
+    });
+
     await ctx.session.hook("prompt", (event) => {
       const prompt = textFromPromptInput(event.prompt);
       const existing = contexts.get(event.sessionID);
@@ -115,6 +140,27 @@ export const ModelRouterPlugin = Plugin.define({
         requireTools: Object.keys(event.tools).length > 0,
       });
       log("context", { sessionID: event.sessionID, messages: event.messages.length, tools: Object.keys(event.tools).length });
+    });
+
+    await ctx.session.hook("http.response", async (event) => {
+      if (event.kind !== "primary") return;
+      const model = `${event.model.providerID}/${event.model.id}`;
+      if (event.response.status === 429) {
+        await markCooldown(model).catch(() => undefined);
+        log("cooldown", { sessionID: event.sessionID, model, status: 429 });
+        return;
+      }
+      try {
+        const body = await event.response.clone().json() as { usage?: { input_tokens?: unknown; output_tokens?: unknown } };
+        const inputTokens = body.usage?.input_tokens;
+        const outputTokens = body.usage?.output_tokens;
+        if (typeof inputTokens === "number" && typeof outputTokens === "number") {
+          await recordUsage({ model, inputTokens, outputTokens });
+          log("usage", { sessionID: event.sessionID, model, inputTokens, outputTokens });
+        }
+      } catch {
+        // Providers use different response formats; accounting is best effort.
+      }
     });
 
     await ctx.session.hook("model.request", (event) => {
