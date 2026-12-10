@@ -49,14 +49,14 @@ Routing is designed to fail open: if model discovery or routing fails, the host 
 
 ### Optional Jev front-door classification
 
-The main OpenCode request can use Jev before model scoring. The plugin uses the official `@typesafe-ai/sdk` and TypeSafe's `systemOne()` endpoint. Set the key before starting/reloading OpenCode:
+The main OpenCode request can use Jev before model scoring. The plugin uses TypeSafe's documented `systemone` HTTP API directly because OpenCode runs on Bun and the current JavaScript SDK buffers responses incompatibly there. Set the key before starting/reloading OpenCode:
 
 ```bash
 export TYPESAFE_API_KEY="your-typesafe-key"
 opencode reload
 ```
 
-The classifier batches three questions into one `jev-latest` request: complexity, primary role, and whether the task should be decomposed. The SDK owns the API endpoint and authentication contract; users do not configure `JEV_API_URL`.
+The classifier batches three questions into one `jev-latest` request: complexity, primary role, and whether the task should be decomposed. The endpoint is fixed at `https://api.typesafe.ai/v1/systemone`; users only configure the API key. Jev classification is cached for the duration of a user turn.
 
 Jev calls have an 800 ms timeout and fall back to the local heuristic on errors, rate limits, timeouts, or invalid responses. Jev is used only for main-request classification; sub-agent routing remains local and heuristic. Plugin options `jevApiKey` and `jevApiUrl` may be used instead of environment variables, but environment variables are recommended for secrets.
 

@@ -1,12 +1,9 @@
 {
   "name": "@local/model-router-core",
   "version": "0.1.0",
-  "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
     "test": "bun test"
   },
-  "dependencies": {
-    "@typesafe-ai/sdk": "^0.7.0"
-  }
+  "type": "module"
 }

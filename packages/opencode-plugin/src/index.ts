@@ -1,9 +1,11 @@
+import { appendFile } from "node:fs/promises";
 import { Plugin } from "@opencode/plugin";
 import {
   classifyWithJev,
   createJevClassifier,
   routeMainPrompt,
   type AvailableModel,
+  type Classification,
   type JevClassifier,
   type RouteRequest,
 } from "@local/model-router-core";
@@ -84,16 +86,21 @@ export const ModelRouterPlugin = Plugin.define({
   id: "local.model-router",
   async setup(ctx) {
     const contexts = new Map<string, SessionContext>();
+    const classifications = new Map<string, { prompt: string; value: Classification }>();
     const jevConfig = jevConfigFrom(ctx.options);
     const jev: JevClassifier | undefined = jevConfig ? createJevClassifier(jevConfig) : undefined;
     const diagnostics = ctx.options.diagnostics === true || process.env.MODEL_ROUTER_DEBUG === "1";
     const log = (event: string, metadata: Record<string, unknown> = {}) => {
-      if (diagnostics) console.error(`[model-router] ${event}`, metadata);
+      if (!diagnostics) return;
+      console.error(`[model-router] ${event}`, metadata);
+      void appendFile("/tmp/model-router-debug.log", JSON.stringify({ event, ...metadata }) + "\n");
     };
+    log("setup", { jevConfigured: Boolean(jev) });
 
     await ctx.session.hook("prompt", (event) => {
       const prompt = textFromPromptInput(event.prompt);
       const existing = contexts.get(event.sessionID);
+      classifications.delete(event.sessionID);
       contexts.set(event.sessionID, {
         messages: existing?.messages ?? [{ role: "user", content: [{ type: "text", text: prompt }] }],
         requireTools: existing?.requireTools,
@@ -130,11 +137,17 @@ export const ModelRouterPlugin = Plugin.define({
         const availableModels = modelsFromRegistry((await ctx.model.list()).data);
         log("models", { sessionID: event.sessionID, count: availableModels.length, first: availableModels[0]?.fullId });
         if (!availableModels.length) return;
-        const classification = await classifyWithJev({
-          prompt,
-          contextTokens: context?.estimatedContextTokens,
-          availableModels,
-        }, jev);
+        const cached = classifications.get(event.sessionID);
+        const classification = cached?.prompt === prompt
+          ? cached.value
+          : await classifyWithJev({
+            prompt,
+            contextTokens: context?.estimatedContextTokens,
+            availableModels,
+          }, jev, (error) => {
+            log("jev-fallback", { error: error instanceof Error ? error.name : "unknown" });
+          });
+        classifications.set(event.sessionID, { prompt, value: classification });
         const request: RouteRequest = {
           prompt,
           availableModels,
