@@ -1,7 +1,0 @@
-{
-  "name": "@local/model-router-proxy",
-  "version": "0.1.0",
-  "type": "module",
-  "dependencies": { "@local/model-router-core": "workspace:*" },
-  "scripts": { "test": "bun test" }
-}
