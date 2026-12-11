@@ -104,7 +104,7 @@ export const ModelRouterPlugin = Plugin.define({
       await ctx.session.synthetic({
         sessionID,
         text,
-        description: "model-router",
+        description: text,
         delivery: "queue",
         resume: false,
       }).catch((error) => {
