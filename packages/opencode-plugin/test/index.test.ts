@@ -50,8 +50,8 @@ describe("OpenCode v2 plugin", () => {
     await commands.get("model-router-toggle")?.execute({ sessionID: "session" });
     expect(commands.has("model-router-status")).toBe(true);
     expect(announcements.map((item) => item.text)).toEqual([
-      "Model router status\\nRouting: ON\\nJev: not configured (heuristic fallback)",
-      "Model router: OFF\\nRequests will use the model selected in OpenCode.",
+      "Model router status\nRouting: ON\nJev: not configured (heuristic fallback)",
+      "Model router: OFF\nRequests will use the model selected in OpenCode.",
     ]);
     expect(announcements[0].description).toBe(announcements[0].text);
     await commands.get("model-router-toggle")?.execute({ sessionID: "session" });

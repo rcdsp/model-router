@@ -120,7 +120,7 @@ export const ModelRouterPlugin = Plugin.define({
           const enabled = !(await getAutoRoutingEnabled(ctx.location.directory));
           await setAutoRoutingEnabled(ctx.location.directory, enabled);
           const state = enabled ? "ON" : "OFF";
-          await announce(sessionID, `Model router: ${state}\\n${enabled ? "Requests will be routed automatically." : "Requests will use the model selected in OpenCode."}`);
+          await announce(sessionID, `Model router: ${state}\n${enabled ? "Requests will be routed automatically." : "Requests will use the model selected in OpenCode."}`);
           log("toggle", { enabled, directory: ctx.location.directory });
         },
       });
@@ -130,7 +130,7 @@ export const ModelRouterPlugin = Plugin.define({
         execute: async ({ sessionID }) => {
           const enabled = await getAutoRoutingEnabled(ctx.location.directory);
           const jevState = jev ? "configured" : "not configured (heuristic fallback)";
-          await announce(sessionID, `Model router status\\nRouting: ${enabled ? "ON" : "OFF"}\\nJev: ${jevState}`);
+          await announce(sessionID, `Model router status\nRouting: ${enabled ? "ON" : "OFF"}\nJev: ${jevState}`);
           log("status", { enabled, jevConfigured: Boolean(jev), cachedSessions: decisions.size });
         },
       });
