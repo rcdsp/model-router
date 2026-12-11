@@ -13,13 +13,6 @@
       "name": "@local/model-router-core",
       "version": "0.1.0",
     },
-    "packages/local-proxy": {
-      "name": "@local/model-router-proxy",
-      "version": "0.1.0",
-      "dependencies": {
-        "@local/model-router-core": "workspace:*",
-      },
-    },
     "packages/opencode-plugin": {
       "name": "@local/opencode-router",
       "version": "0.1.0",
@@ -96,8 +89,6 @@
     "@isaacs/string-locale-compare": ["@isaacs/string-locale-compare@1.1.0", "", {}, "sha512-SQ7Kzhh9+D+ZW9MA0zkYv3VXhIDNx+LzM6EJ+/65I3QY+enU6Itte7E5XX7EWrqLW2FN4n06GWzBnPoC3th2aQ=="],
 
     "@local/model-router-core": ["@local/model-router-core@workspace:packages/core"],
-
-    "@local/model-router-proxy": ["@local/model-router-proxy@workspace:packages/local-proxy"],
 
     "@local/opencode-router": ["@local/opencode-router@workspace:packages/opencode-plugin"],
 

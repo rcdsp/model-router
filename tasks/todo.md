@@ -44,10 +44,10 @@ Source plan: `tasks/plan.md`
 - [ ] Catalog/classifier tests are network-independent
 - [ ] Routing is deterministic under fixtures
 
-## Phase 4: Local proxy and cross-harness integrations
+## Deferred phase: Local proxy and cross-harness integrations (isolated)
 
-- [ ] Task 10: Add `packages/local-proxy` as a reusable HTTP adapter (initial scaffold and contract tests implemented; production hardening pending)
-- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation (README/specs added; clean-shell verification pending)
+- [ ] Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter (deferred; scaffold retained outside workspace)
+- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation (deferred with future adapters)
 - [ ] Task 12: Run review and define the usable milestone
 
 ## Checkpoint: Usable router integrations

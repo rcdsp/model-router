@@ -1,6 +1,6 @@
 # Model Router
 
-A reusable, fail-open model-routing core with native OpenCode integration and planned adapters for Pi, Claude Code, and OpenAI-compatible GUI clients such as T3 Code.
+A reusable, fail-open model-routing core with a native OpenCode integration. Future Pi, Claude Code, and GUI-client adapters are documented separately but are not active workspace targets.
 
 > **Status:** OpenCode first functional milestone. Jev classification, heuristic fallback, actual per-request model routing, project toggle, and diagnostics are working. Usage/cooldown accounting, routed sub-agent tools, and the local proxy remain in progress.
 
@@ -8,8 +8,8 @@ A reusable, fail-open model-routing core with native OpenCode integration and pl
 
 - `@local/model-router-core` — harness-agnostic classification, TypeSafe Jev adapter, catalog, scoring, ledger, and routing contracts.
 - `@local/opencode-router` — OpenCode 2.4.1 v2 server plugin.
-- `@local/model-router-proxy` — initial OpenAI-compatible loopback proxy scaffold for GUI clients.
-- `docs/adapter-spec.md` — adapter contracts and rollout specifications for Pi, Claude Code, and GUI clients.
+- `docs/future-adapters/adapter-spec.md` — folded specifications for future Pi, Claude Code, and GUI adapters.
+- `experimental/local-proxy/` — isolated, non-workspace proxy scaffold retained for later work.
 
 ## How routing works
 
@@ -111,7 +111,7 @@ Diagnostics contain model IDs, routing source, complexity, effort, and session I
 
 ## Future adapters
 
-Pi should use its classifier model registry and virtual-model/extension APIs. Claude Code should use its prompt and model-selection hooks where the host supports active-turn mutation. T3 Code and other GUI clients should use the planned loopback OpenAI-compatible proxy. See [`docs/adapter-spec.md`](./docs/adapter-spec.md).
+Future Pi, Claude Code, and T3/GUI work is intentionally folded out of the active workspace. The design notes are in [`docs/future-adapters/adapter-spec.md`](./docs/future-adapters/adapter-spec.md), and the proxy scaffold is retained under `experimental/local-proxy/` without being part of the root workspace.
 
 ## Planning documents
 

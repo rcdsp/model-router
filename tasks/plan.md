@@ -117,22 +117,24 @@ Turn the routing core into a reusable model-routing service with a verified Open
 - [ ] Catalog and classifier tests are network-independent.
 - [ ] Routing behavior is deterministic under a fixed clock and fixture catalog.
 
-### Phase 4: Local proxy and cross-harness integrations
+### Deferred Phase: Local proxy and cross-harness integrations
 
-- [ ] **Task 10: Add `packages/local-proxy` as a reusable HTTP adapter** *(initial scaffold and contract tests implemented; production hardening pending)*
+These items are intentionally outside the active OpenCode milestone. Their specifications and an isolated proxy scaffold live under `docs/future-adapters/` and `experimental/`.
+
+- [ ] **Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter** *(deferred; isolated scaffold and contract tests retained)*
   - Acceptance: an OpenAI-compatible localhost endpoint accepts prompts, routes through core, forwards supported upstream requests, records usage, and returns provider-compatible responses.
   - Verification: request/response contract tests, mocked upstream tests, and one real local-provider smoke test.
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
 
-- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation** *(README, adapter specifications, and proxy README added; clean-shell verification pending)*
+- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation** *(deferred with future adapters)*
   - Acceptance: README documents OpenCode v2 plugin registration, proxy configuration, ledger/cache locations, and manual scenarios for direct plugin routing, proxy routing, and simulated 429.
   - Verification: follow the instructions from a clean shell and record observed output.
   - Dependencies: Task 10.
   - Files likely touched: `README.md`, `packages/opencode-plugin/README.md`.
   - Scope: Small.
 
-- [ ] **Task 12: Run review and define the usable milestone**
+- [ ] **Task 12: Run review and define the usable OpenCode milestone**
   - Acceptance: no known startup errors, no unbounded network calls in the message path, failure behavior is fail-open, and all acceptance scenarios pass; deferred features are explicitly listed.
   - Verification: `bun test`, `bun run check`, manual OpenCode checklist, and code review.
   - Dependencies: Tasks 10–11.
