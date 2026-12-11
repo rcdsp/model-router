@@ -19,18 +19,24 @@ describe("OpenCode v2 plugin", () => {
 
   it("routes a primary model resolve using session context", async () => {
     const hooks = new Map<string, (input: any) => Promise<void> | void>();
+    const commands = new Map<string, any>();
+    const announcements: any[] = [];
     const context = {
       options: {},
-      location: { directory: "/tmp/project" },
+      location: { directory: `/tmp/model-router-command-test-${Date.now()}` },
       session: {
         hook: async (name: string, callback: (input: any) => Promise<void> | void) => {
           hooks.set(name, callback);
           return { dispose: async () => undefined };
         },
+        synthetic: async (input: any) => {
+          announcements.push(input);
+          return undefined;
+        },
       },
       command: {
         transform: async (callback: (editor: { add: (definition: any) => void }) => void) => {
-          callback({ add: () => undefined });
+          callback({ add: (definition) => commands.set(definition.name, definition) });
           return { dispose: async () => undefined };
         },
       },
@@ -40,6 +46,14 @@ describe("OpenCode v2 plugin", () => {
     };
 
     await plugin.setup(context as never);
+    await commands.get("model-router-status")?.execute({ sessionID: "session" });
+    await commands.get("model-router-toggle")?.execute({ sessionID: "session" });
+    expect(commands.has("model-router-status")).toBe(true);
+    expect(announcements.map((item) => item.text)).toEqual([
+      "Model router status\\nRouting: ON\\nJev: not configured (heuristic fallback)",
+      "Model router: OFF\\nRequests will use the model selected in OpenCode.",
+    ]);
+    await commands.get("model-router-toggle")?.execute({ sessionID: "session" });
     await hooks.get("prompt")?.({
       sessionID: "session",
       messageID: "message",

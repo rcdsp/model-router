@@ -100,25 +100,38 @@ export const ModelRouterPlugin = Plugin.define({
     };
     log("setup", { jevConfigured: Boolean(jev) });
 
+    const announce = async (sessionID: string, text: string) => {
+      await ctx.session.synthetic({
+        sessionID,
+        text,
+        description: "model-router",
+        delivery: "queue",
+        resume: false,
+      }).catch((error) => {
+        log("announce-failed", { error: error instanceof Error ? error.name : "unknown" });
+      });
+    };
+
     await ctx.command.transform((commands) => {
       commands.add({
         name: "model-router-toggle",
         description: "Toggle model-router routing for this project",
-        execute: async () => {
+        execute: async ({ sessionID }) => {
           const enabled = !(await getAutoRoutingEnabled(ctx.location.directory));
           await setAutoRoutingEnabled(ctx.location.directory, enabled);
+          const state = enabled ? "ON" : "OFF";
+          await announce(sessionID, `Model router: ${state}\\n${enabled ? "Requests will be routed automatically." : "Requests will use the model selected in OpenCode."}`);
           log("toggle", { enabled, directory: ctx.location.directory });
         },
       });
       commands.add({
         name: "model-router-status",
-        description: "Log model-router status for this project",
-        execute: async () => {
-          log("status", {
-            enabled: await getAutoRoutingEnabled(ctx.location.directory),
-            jevConfigured: Boolean(jev),
-            cachedSessions: decisions.size,
-          });
+        description: "Show model-router status for this project",
+        execute: async ({ sessionID }) => {
+          const enabled = await getAutoRoutingEnabled(ctx.location.directory);
+          const jevState = jev ? "configured" : "not configured (heuristic fallback)";
+          await announce(sessionID, `Model router status\\nRouting: ${enabled ? "ON" : "OFF"}\\nJev: ${jevState}`);
+          log("status", { enabled, jevConfigured: Boolean(jev), cachedSessions: decisions.size });
         },
       });
     });
