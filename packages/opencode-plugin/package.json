@@ -2,6 +2,11 @@
   "name": "@local/opencode-router",
   "version": "0.1.0",
   "type": "module",
-  "dependencies": { "@local/model-router-core": "workspace:*", "@opencode/plugin": "2.4.1", "@opencode/client": "2.4.1" },
+  "dependencies": {
+    "@local/model-router-core": "workspace:*",
+    "@opencode/client": "2.4.1",
+    "@opencode/plugin": "2.4.1",
+    "effect": "4.1.0"
+  },
   "exports": "./src/index.ts"
 }

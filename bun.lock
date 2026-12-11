@@ -20,6 +20,7 @@
         "@local/model-router-core": "workspace:*",
         "@opencode/client": "2.4.1",
         "@opencode/plugin": "2.4.1",
+        "effect": "4.1.0",
       },
     },
   },

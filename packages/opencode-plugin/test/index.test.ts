@@ -20,7 +20,9 @@ describe("OpenCode v2 plugin", () => {
   it("routes a primary model resolve using session context", async () => {
     const hooks = new Map<string, (input: any) => Promise<void> | void>();
     const commands = new Map<string, any>();
+    const tools = new Map<string, any>();
     const announcements: any[] = [];
+    const childMessages = [{ type: "assistant", content: [{ type: "text", text: "child result" }] }];
     const context = {
       options: {},
       location: { directory: `/tmp/model-router-command-test-${Date.now()}` },
@@ -33,10 +35,20 @@ describe("OpenCode v2 plugin", () => {
           announcements.push(input);
           return undefined;
         },
+        create: async () => ({ id: "child" }),
+        prompt: async () => undefined,
+        wait: async () => undefined,
+        context: async () => childMessages,
       },
       command: {
         transform: async (callback: (editor: { add: (definition: any) => void }) => void) => {
           callback({ add: (definition) => commands.set(definition.name, definition) });
+          return { dispose: async () => undefined };
+        },
+      },
+      tool: {
+        transform: async (callback: (editor: { add: (definition: any) => void }) => void) => {
+          callback({ add: (definition) => tools.set(definition.name, definition) });
           return { dispose: async () => undefined };
         },
       },
@@ -46,9 +58,13 @@ describe("OpenCode v2 plugin", () => {
     };
 
     await plugin.setup(context as never);
+    const toolResult = await tools.get("spawn_routed_agent")?.execute({ prompt: "Look up the answer" }, { sessionID: "session" });
+    expect(toolResult.output).toBe("child result");
+    expect(toolResult.metadata.model).toBe("test/fast");
     await commands.get("model-router-status")?.execute({ sessionID: "session" });
     await commands.get("model-router-toggle")?.execute({ sessionID: "session" });
     expect(commands.has("model-router-status")).toBe(true);
+    expect(tools.has("spawn_routed_agent")).toBe(true);
     expect(announcements.map((item) => item.text)).toEqual([
       "Model router status\nRouting: ON\nJev: not configured (heuristic fallback)",
       "Model router: OFF\nRequests will use the model selected in OpenCode.",

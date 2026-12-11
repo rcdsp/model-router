@@ -6,6 +6,7 @@ import {
   markCooldown,
   recordUsage,
   routeMainPrompt,
+  routeSubtask,
   type AvailableModel,
   type Classification,
   type JevClassifier,
@@ -90,6 +91,7 @@ export const ModelRouterPlugin = Plugin.define({
     const contexts = new Map<string, SessionContext>();
     const classifications = new Map<string, { prompt: string; value: Classification }>();
     const decisions = new Map<string, { providerId: string; modelId: string; effort: string }>();
+    const subagentSessions = new Set<string>();
     const jevConfig = jevConfigFrom(ctx.options);
     const jev: JevClassifier | undefined = jevConfig ? createJevClassifier(jevConfig) : undefined;
     const diagnostics = ctx.options.diagnostics === true || process.env.MODEL_ROUTER_DEBUG === "1";
@@ -111,6 +113,58 @@ export const ModelRouterPlugin = Plugin.define({
         log("announce-failed", { error: error instanceof Error ? error.name : "unknown" });
       });
     };
+
+    await ctx.tool.transform((tools) => {
+      tools.add({
+        name: "spawn_routed_agent",
+        description: "Run a focused sub-agent task using the local heuristic router.",
+        input: {
+          type: "object",
+          properties: {
+            prompt: { type: "string", description: "The focused task for the sub-agent." },
+            role: { type: "string", enum: ["lookup", "search", "implementation", "refactor", "review", "tests", "docs", "architecture"] },
+            complexity: { type: "string", enum: ["low", "medium", "high"] },
+            estimatedContextTokens: { type: "number" },
+          },
+          required: ["prompt"],
+        },
+        execute: async (input: any, toolContext: any) => {
+          const availableModels = modelsFromRegistry((await ctx.model.list()).data);
+          const decision = await routeSubtask({
+            prompt: input.prompt,
+            availableModels,
+            role: input.role,
+            complexity: input.complexity,
+            estimatedContextTokens: input.estimatedContextTokens,
+          });
+          let lastError: unknown;
+          for (const model of [decision.model, ...decision.fallbackChain]) {
+            let child: any;
+            try {
+              child = await ctx.session.create({
+                parentID: toolContext.sessionID,
+                location: { directory: ctx.location.directory },
+                model: { providerID: model.providerId, id: model.modelId, variant: decision.effort },
+              });
+              subagentSessions.add(child.id);
+              await ctx.session.prompt({ sessionID: child.id, text: input.prompt, delivery: "queue" });
+              await ctx.session.wait({ sessionID: child.id });
+              const messages = await ctx.session.context({ sessionID: child.id });
+              const assistant = [...messages].reverse().find((message: any) => message.type === "assistant") as any;
+              const text = assistant?.content?.filter((part: any) => part.type === "text").map((part: any) => part.text).join("\n") ?? "";
+              if (!text) throw new Error("Sub-agent returned no text");
+              subagentSessions.delete(child.id);
+              return { content: text, output: text, metadata: { model: model.fullId, effort: decision.effort } };
+            } catch (error) {
+              lastError = error;
+              if (child?.id) subagentSessions.delete(child.id);
+              await markCooldown(model.fullId).catch(() => undefined);
+            }
+          }
+          throw lastError ?? new Error("All routed sub-agent models failed");
+        },
+      });
+    });
 
     await ctx.command.transform((commands) => {
       commands.add({
@@ -190,8 +244,8 @@ export const ModelRouterPlugin = Plugin.define({
 
     await ctx.session.hook("experimental.model.resolve", async (event) => {
       const enabled = await getAutoRoutingEnabled(ctx.location.directory);
-      if (event.kind !== "primary") {
-        log("resolve-skipped", { sessionID: event.sessionID, kind: event.kind });
+      if (event.kind !== "primary" || subagentSessions.has(event.sessionID)) {
+        log("resolve-skipped", { sessionID: event.sessionID, kind: event.kind, subagent: subagentSessions.has(event.sessionID) });
         return;
       }
       if (!enabled) {
