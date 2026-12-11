@@ -20,13 +20,13 @@ Source plan: `tasks/plan.md`
 
 ## Phase 2: OpenCode tools, commands, and observability
 
-- [ ] Task 4: Register v2 routed tool and command (project commands visible; `spawn_routed_agent` pending)
-- [ ] Task 5: Add project-scoped toggle and diagnostics (toggle/status commands implemented; final command UX verification pending)
+- [x] Task 4: Register v2 routed tool and command
+- [x] Task 5: Add project-scoped toggle and diagnostics
 - [ ] Task 6: Integrate usage and cooldown hooks
 
 ## Checkpoint: Tool and resilience
 
-- [ ] Routed tool and command are visible
+- [x] Routed tool and commands are visible
 - [ ] Simulated 429 triggers cooldown and fallback
 - [ ] Usage ledger persists
 - [ ] Diagnostics contain no prompt/API key content
@@ -54,7 +54,7 @@ Source plan: `tasks/plan.md`
 
 - [x] OpenCode v2 loads the plugin
 - [x] Primary requests resolve to selected models
-- [ ] Routed tools and commands work
+- [x] Routed tools and commands work
 - [ ] Cooldowns and usage persist
 - [ ] The local proxy routes an OpenAI-compatible provider
 - [ ] Manual instructions are reproducible

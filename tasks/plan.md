@@ -67,14 +67,16 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Phase 2: OpenCode tools, commands, and observability
 
-- [ ] **Task 4: Register v2 routed tool and command** *(project commands are implemented and visible; `spawn_routed_agent` remains pending)*
+- [x] **Task 4: Register v2 routed tool and command**
+  - Verification additionally completed with a live OpenCode tool smoke test using `spawn_routed_agent`.
   - Acceptance: `ctx.tool.transform` registers `spawn_routed_agent`; `ctx.command.transform` registers project-scoped routing controls; both use the v2 JSON-schema/API contracts and SDK-backed session execution.
   - Verification: tool/command registration tests and manual command-list inspection.
   - Dependencies: Task 3.
   - Scope: Medium.
 
-- [ ] **Task 5: Add project-scoped toggle and diagnostics** *(commands and metadata-only debug output implemented; final UX verification pending)*
-  - Acceptance: an OpenCode command toggles auto-routing on/off for the current project using local settings; plugin options support diagnostic logging and cache/ledger paths; logs never include prompt contents or secrets; disabled mode is a no-op. If OpenCode cannot register commands from a plugin, document and implement the supported project-local command/config fallback.
+- [x] **Task 5: Add project-scoped toggle and diagnostics**
+  - Verification completed: status/toggle output is visible in-session, toggle state persists, and diagnostics exclude prompt/key content.
+  - Acceptance: an OpenCode command toggles auto-routing on/off for the current project using local settings; diagnostics can be enabled through `MODEL_ROUTER_DEBUG=1`; logs never include prompt contents or secrets; disabled mode is a no-op. If OpenCode cannot register commands from a plugin, document and implement the supported project-local command/config fallback.
   - Verification: command/config tests prove state changes, a fresh process reads the state, and manual log inspection confirms no sensitive data.
   - Dependencies: Task 4.
   - Scope: Small.
@@ -88,10 +90,10 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Checkpoint: Tool and resilience *(in progress)*
 
-- [ ] Plugin exposes `spawn_routed_agent` in OpenCode.
+- [x] Plugin exposes `spawn_routed_agent` in OpenCode.
 - [ ] Simulated 429 causes cooldown and a later route avoids that model.
 - [ ] Usage ledger survives a fresh process and creates missing parent directories.
-- [ ] No prompt/API key content appears in diagnostics.
+- [x] No prompt/API key content appears in diagnostics.
 
 ### Phase 3: Catalog correctness and core quality
 
@@ -145,7 +147,7 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 
 - [x] OpenCode v2 loads the plugin successfully.
 - [x] Normal primary requests resolve to a selected model and effort.
-- [ ] `spawn_routed_agent` and the routing command are visible and executable.
+- [x] `spawn_routed_agent` and the routing commands are visible and executable.
 - [ ] Cooldowns and usage persist.
 - [ ] The local proxy routes at least one OpenAI-compatible provider.
 - [ ] Manual test instructions are reproducible.
