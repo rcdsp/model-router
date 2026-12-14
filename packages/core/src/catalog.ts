@@ -32,17 +32,23 @@ function score(spec: Record<string, unknown>): number {
 }
 
 export function capabilitiesFor(model: AvailableModel, specs: Record<string, unknown> = {}): ModelCapabilities {
-  const context = number(specs.context, DEFAULT_CAPABILITIES.context);
-  const output = number(specs.output, DEFAULT_CAPABILITIES.output);
+  const combined = { ...(model.capabilities ?? {}), ...specs } as Record<string, unknown>;
+  const context = number(combined.context, DEFAULT_CAPABILITIES.context);
+  const output = number(combined.output, DEFAULT_CAPABILITIES.output);
+  const toolCall = typeof combined.toolCall === "boolean"
+    ? combined.toolCall
+    : typeof combined.tool_call === "boolean"
+      ? combined.tool_call
+      : DEFAULT_CAPABILITIES.toolCall;
   return {
     ...DEFAULT_CAPABILITIES,
     context,
     output,
-    reasoning: specs.reasoning === true,
-    toolCall: specs.tool_call === true || specs.toolCall === true || DEFAULT_CAPABILITIES.toolCall,
-    release: typeof specs.release === "string" ? specs.release : undefined,
-    priceTier: typeof specs.price === "string" ? specs.price : undefined,
-    capabilityScore: score({ ...specs, context, output }),
+    reasoning: combined.reasoning === true,
+    toolCall,
+    release: typeof combined.release === "string" ? combined.release : undefined,
+    priceTier: typeof combined.price === "string" ? combined.price : undefined,
+    capabilityScore: score({ ...combined, context, output, toolCall }),
   };
 }
 

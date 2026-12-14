@@ -38,6 +38,17 @@ describe("catalog synchronization", () => {
     expect(calls).toBe(1);
   });
 
+  it("ignores invalid refresh data and keeps the last-known-good cache", async () => {
+    const cacheFile = tempPath();
+    await synchronizeCatalog({
+      cacheFile,
+      now: 1_000,
+      fetchImpl: async () => Response.json({ openai: { models: { fast: { context: 300_000 } } } }),
+    });
+    expect(await synchronizeCatalog({ cacheFile, now: 1_000 + 7 * 60 * 60 * 1000, fetchImpl: async () => Response.json({ invalid: true }) })).toBe(false);
+    expect((await loadCatalog(models, cacheFile))[0].capabilities.context).toBe(300_000);
+  });
+
   it("keeps the last-known-good cache when refresh fails", async () => {
     const cacheFile = tempPath();
     await synchronizeCatalog({

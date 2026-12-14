@@ -98,14 +98,16 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 ### Phase 3: Catalog correctness and core quality
 
-- [ ] **Task 7: Implement catalog synchronization with cache and offline fallback**
+- [x] **Task 7: Implement catalog synchronization with cache and offline fallback**
+  - Verification completed with mocked fresh/stale/offline/invalid catalog fixtures, atomic cache writes, and host-model intersection through `loadCatalog`.
   - Acceptance: `models.dev` is fetched at most once per six hours; successful data is atomically cached; timeout/network/invalid responses use cache or offline snapshot; model IDs are intersected with host availability.
   - Verification: mocked fetch tests cover fresh cache, stale cache, offline cache, invalid response, and snapshot fallback.
   - Dependencies: Task 2.
   - Files likely touched: `packages/core/src/catalog.ts`, `packages/core/src/catalog-source.ts`, tests, dependency metadata if needed.
   - Scope: Medium.
 
-- [ ] **Task 8: Make scoring and quota policy explicit and testable**
+- [x] **Task 8: Make scoring and quota policy explicit and testable**
+  - Verification completed with deterministic effort/tier, capability/context/tool eligibility, cooldown exclusion, fallback, and all-models-excluded tests; quota windows/tokens are configurable per request.
   - Acceptance: capability score normalization, eligibility filters, quota weighting, free-model fallback ordering, and tier/effort mapping each have focused tests; quota limits are configurable rather than silently fixed.
   - Verification: deterministic scorer test matrix passes, including cooldown, tools, context, and all-models-excluded cases.
   - Dependencies: Task 6 and Task 7.
@@ -117,8 +119,8 @@ Turn the routing core into a reusable model-routing service with a verified Open
 
 - [x] Core and plugin tests pass with `bun test`.
 - [x] `bun run check` passes with no suppressions.
-- [ ] Catalog and classifier tests are network-independent.
-- [ ] Routing behavior is deterministic under a fixed clock and fixture catalog.
+- [x] Catalog and classifier tests are network-independent.
+- [x] Routing behavior is deterministic under a fixed clock and fixture catalog.
 
 ### Deferred Phase: Local proxy and cross-harness integrations
 

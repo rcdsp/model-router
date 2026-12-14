@@ -74,13 +74,19 @@ function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {
       providerID?: unknown;
       id?: unknown;
       cost?: { input?: unknown; output?: unknown };
+      capabilities?: { tools?: unknown; context?: unknown; output?: unknown };
     };
     if (typeof value.providerID !== "string" || typeof value.id !== "string") continue;
     result.push({
       providerId: value.providerID,
       modelId: value.id,
       fullId: `${value.providerID}/${value.id}`,
-      isFree: value.cost?.input === 0 && value.cost?.output === 0,
+      isFree: Array.isArray(value.cost) ? value.cost.length > 0 && (value.cost[0] as any)?.input === 0 && (value.cost[0] as any)?.output === 0 : value.cost?.input === 0 && value.cost?.output === 0,
+      capabilities: {
+        toolCall: typeof value.capabilities?.tools === "boolean" ? value.capabilities.tools : undefined,
+        context: typeof value.capabilities?.context === "number" ? value.capabilities.context : undefined,
+        output: typeof value.capabilities?.output === "number" ? value.capabilities.output : undefined,
+      },
     });
   }
   return result;

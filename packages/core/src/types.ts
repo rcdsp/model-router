@@ -18,6 +18,7 @@ export interface AvailableModel {
   modelId: string;
   fullId: string;
   isFree: boolean;
+  capabilities?: Partial<ModelCapabilities>;
 }
 
 export interface RouteRequest {
@@ -28,6 +29,7 @@ export interface RouteRequest {
   complexity?: Complexity;
   estimatedContextTokens?: number;
   requireTools?: boolean;
+  quota?: { windowMs?: number; tokens?: number };
 }
 
 export interface RouteDecision {

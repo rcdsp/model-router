@@ -14,7 +14,9 @@ export async function route(request: RouteRequest, ledger = new UsageLedger()): 
     && (!request.requireTools || entry.capabilities.toolCall)
     && (!request.estimatedContextTokens || entry.capabilities.context >= request.estimatedContextTokens));
   if (!eligible.length) throw new Error("No eligible models available");
-  const ranked = eligible.map((entry) => ({ entry, weight: entry.capabilities.capabilityScore * (0.4 + 0.6 * ledger.remainingQuotaRatio(entry.fullId)) }))
+  const quotaWindowMs = request.quota?.windowMs;
+  const quotaTokens = request.quota?.tokens;
+  const ranked = eligible.map((entry) => ({ entry, weight: entry.capabilities.capabilityScore * (0.4 + 0.6 * ledger.remainingQuotaRatio(entry.fullId, quotaWindowMs, quotaTokens)) }))
     .sort((a, b) => b.weight - a.weight || Number(a.entry.isFree) - Number(b.entry.isFree));
   const ordered = [...ranked].sort((a, b) => Number(a.entry.isFree) - Number(b.entry.isFree)).map(({ entry }) => entry);
   const selected = ranked[0].entry;

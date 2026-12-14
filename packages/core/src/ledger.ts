@@ -27,6 +27,7 @@ export class UsageLedger {
   }
   isCooling(model: string): boolean { return (this.state.cooldowns[model] ?? 0) > Date.now(); }
   remainingQuotaRatio(model: string, windowMs = FIVE_HOURS, quotaTokens = 1_000_000): number {
+    if (!Number.isFinite(quotaTokens) || quotaTokens <= 0) return 0;
     const cutoff = Date.now() - Math.min(windowMs, SEVEN_DAYS);
     const used = this.state.usage.filter((e) => e.model === model && (e.timestamp ?? 0) >= cutoff)
       .reduce((sum, e) => sum + e.inputTokens + e.outputTokens, 0);
