@@ -91,5 +91,36 @@ describe("OpenCode v2 plugin", () => {
     });
 
     expect(resolved).toEqual({ providerID: "test", id: "fast", variant: "low" });
+
+    const home = process.env.HOME;
+    const testHome = `/tmp/model-router-hook-test-${Date.now()}`;
+    process.env.HOME = testHome;
+    try {
+      await hooks.get("http.response")?.({
+        sessionID: "session",
+        agent: "build",
+        kind: "primary",
+        model: { providerID: "test", id: "fast" },
+        request: new Request("https://provider.test"),
+        response: new Response(JSON.stringify({ usage: { input_tokens: 12, output_tokens: 3 } }), {
+          headers: { "content-type": "application/json" },
+        }),
+      });
+      const ledger = await Bun.file(`${testHome}/.local/share/model-router/ledger.json`).json();
+      expect(ledger.usage[0]).toMatchObject({ model: "test/fast", inputTokens: 12, outputTokens: 3 });
+      await hooks.get("retry")?.({
+        sessionID: "session",
+        agent: "build",
+        model: { providerID: "test", id: "fast" },
+        error: { status: 429, message: "rate limited" },
+        attempt: 1,
+        decision: { retry: false },
+      });
+      const cooled = await Bun.file(`${testHome}/.local/share/model-router/ledger.json`).json();
+      expect(cooled.cooldowns["test/fast"]).toBeGreaterThan(Date.now());
+    } finally {
+      if (home === undefined) delete process.env.HOME;
+      else process.env.HOME = home;
+    }
   });
 });

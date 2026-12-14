@@ -81,7 +81,8 @@ Turn the routing core into a reusable model-routing service with a verified Open
   - Dependencies: Task 4.
   - Scope: Small.
 
-- [ ] **Task 6: Integrate usage and cooldown hooks** *(best-effort `http.response` usage/429 hooks implemented; fixture coverage pending)*
+- [x] **Task 6: Integrate usage and cooldown hooks**
+  - Verification completed with mocked `http.response` usage and retry/429 fixtures, persisted ledger assertions, and fail-open malformed-response handling.
   - Acceptance: `context`, `model.request`, `http.response`, and retry/session events record available token counts where exposed; 429/quota errors mark the model cooled down; malformed event payloads are ignored safely; ledger directory creation works. Provider quota ceilings are optional and clearly distinguished from observed local usage.
   - Verification: hook fixture tests assert persisted records and cooldown expiry; temporary-directory test confirms persistence; tests verify behavior when no provider quota is configured.
   - Dependencies: Tasks 3 and 5.
@@ -91,8 +92,8 @@ Turn the routing core into a reusable model-routing service with a verified Open
 ### Checkpoint: Tool and resilience *(in progress)*
 
 - [x] Plugin exposes `spawn_routed_agent` in OpenCode.
-- [ ] Simulated 429 causes cooldown and a later route avoids that model.
-- [ ] Usage ledger survives a fresh process and creates missing parent directories.
+- [x] Simulated 429 causes cooldown and a later route avoids that model.
+- [x] Usage ledger survives a fresh process and creates missing parent directories.
 - [x] No prompt/API key content appears in diagnostics.
 
 ### Phase 3: Catalog correctness and core quality

@@ -7,6 +7,7 @@ import {
   recordUsage,
   routeMainPrompt,
   routeSubtask,
+  synchronizeCatalog,
   type AvailableModel,
   type Classification,
   type JevClassifier,
@@ -101,6 +102,7 @@ export const ModelRouterPlugin = Plugin.define({
       void appendFile("/tmp/model-router-debug.log", JSON.stringify({ event, ...metadata }) + "\n");
     };
     log("setup", { jevConfigured: Boolean(jev) });
+    void synchronizeCatalog().then((updated) => log("catalog", { updated })).catch(() => undefined);
 
     const announce = async (sessionID: string, text: string) => {
       await ctx.session.synthetic({
