@@ -209,6 +209,17 @@ export const ModelRouterPlugin = Plugin.define({
       log("context", { sessionID: event.sessionID, messages: event.messages.length, tools: Object.keys(event.tools).length });
     });
 
+    await ctx.session.hook("retry", async (event) => {
+      const error = event.error as unknown as { status?: unknown; message?: unknown };
+      const status = error?.status;
+      const message = typeof error?.message === "string" ? error.message : "";
+      if (status === 429 || /429|rate.?limit|quota/i.test(message)) {
+        const model = `${event.model.providerID}/${event.model.id}`;
+        await markCooldown(model).catch(() => undefined);
+        log("cooldown", { sessionID: event.sessionID, model, reason: "retry-error" });
+      }
+    });
+
     await ctx.session.hook("http.response", async (event) => {
       if (event.kind !== "primary") return;
       const model = `${event.model.providerID}/${event.model.id}`;

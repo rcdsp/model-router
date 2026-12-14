@@ -129,18 +129,16 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
 
-- [ ] **Task 11: Add OpenCode/proxy installation and manual test documentation** *(deferred with future adapters)*
-  - Acceptance: README documents OpenCode v2 plugin registration, proxy configuration, ledger/cache locations, and manual scenarios for direct plugin routing, proxy routing, and simulated 429.
-  - Verification: follow the instructions from a clean shell and record observed output.
-  - Dependencies: Task 10.
-  - Files likely touched: `README.md`, `packages/opencode-plugin/README.md`.
-  - Scope: Small.
+- [ ] **Task 11: Package and document clean-machine OpenCode installation**
+  - Acceptance: a fresh machine can install the OpenCode plugin without a development symlink; dependencies resolve from the package; README documents installation, `TYPESAFE_API_KEY`, project controls, ledger location, diagnostics, and the manual smoke test.
+  - Verification: follow the instructions from a clean shell/machine and record plugin load, status/toggle, Jev/heuristic routing, sub-agent tool, and disabled-mode behavior.
+  - Dependencies: Tasks 6–8.
+  - Scope: Medium.
 
-- [ ] **Task 12: Run review and define the usable OpenCode milestone**
-  - Acceptance: no known startup errors, no unbounded network calls in the message path, failure behavior is fail-open, and all acceptance scenarios pass; deferred features are explicitly listed.
-  - Verification: `bun test`, `bun run check`, manual OpenCode checklist, and code review.
-  - Dependencies: Tasks 10–11.
-  - Files likely touched: documentation and any fixes identified by verification.
+- [ ] **Task 12: Review and release the OpenCode MVP**
+  - Acceptance: no known startup errors; routing, controls, sub-agent execution, usage/cooldown behavior, and fail-open behavior work end to end; no unbounded network calls occur in the message path; deferred Pi, Claude Code, proxy, and catalog extensions are explicitly listed.
+  - Verification: `bun test`, `bun run check`, clean-machine installation, manual OpenCode checklist, and code review.
+  - Dependencies: Tasks 6–8 and 11.
   - Scope: Medium.
 
 ### Checkpoint: Usable router integrations
