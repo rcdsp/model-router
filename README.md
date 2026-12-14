@@ -2,7 +2,7 @@
 
 A reusable, fail-open model-routing core with a native OpenCode integration. Future Pi, Claude Code, and GUI-client adapters are documented separately but are not active workspace targets.
 
-> **Status:** OpenCode MVP candidate. Jev classification, heuristic fallback, actual per-request model routing, project controls, routed sub-agents, usage/cooldown persistence, and catalog fallback are implemented. The local proxy and other harness adapters remain deferred.
+> **Status:** OpenCode MVP complete. Jev classification, heuristic fallback, actual per-request model routing, project controls, routed sub-agents, usage/cooldown persistence, and catalog fallback are implemented. The local proxy and other harness adapters remain deferred.
 
 ## Packages
 

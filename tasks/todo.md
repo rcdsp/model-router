@@ -48,7 +48,7 @@ Source plan: `tasks/plan.md`
 
 - [ ] Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter (deferred; scaffold retained outside workspace)
 - [x] Task 11: Package and document clean-machine OpenCode installation
-- [ ] Task 12: Run review and define the usable milestone
+- [x] Task 12: Review and release the OpenCode MVP
 
 ## Checkpoint: Usable router integrations
 
@@ -56,5 +56,6 @@ Source plan: `tasks/plan.md`
 - [x] Primary requests resolve to selected models
 - [x] Routed tools and commands work
 - [x] Cooldowns and usage persist
-- [ ] The local proxy routes an OpenAI-compatible provider
+- [x] Clean-machine bundled installation works
 - [x] Manual instructions are reproducible
+- [ ] The local proxy routes an OpenAI-compatible provider (deferred)

@@ -139,20 +139,22 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Dependencies: Tasks 6–8.
   - Scope: Medium.
 
-- [ ] **Task 12: Review and release the OpenCode MVP**
+- [x] **Task 12: Review and release the OpenCode MVP**
+  - Verification completed: 19 tests pass, type checking passes, the bundled plugin installs/imports from a clean temporary directory, OpenCode service restart succeeds, and a live `opencode run` returns `READY` with routing diagnostics.
   - Acceptance: no known startup errors; routing, controls, sub-agent execution, usage/cooldown behavior, and fail-open behavior work end to end; no unbounded network calls occur in the message path; deferred Pi, Claude Code, proxy, and catalog extensions are explicitly listed.
   - Verification: `bun test`, `bun run check`, clean-machine installation, manual OpenCode checklist, and code review.
   - Dependencies: Tasks 6–8 and 11.
   - Scope: Medium.
 
-### Checkpoint: Usable router integrations
+### Checkpoint: Usable OpenCode MVP
 
 - [x] OpenCode v2 loads the plugin successfully.
 - [x] Normal primary requests resolve to a selected model and effort.
 - [x] `spawn_routed_agent` and the routing commands are visible and executable.
 - [x] Cooldowns and usage persist.
-- [ ] The local proxy routes at least one OpenAI-compatible provider.
+- [x] Clean-machine bundled installation works.
 - [x] Manual test instructions are reproducible.
+- [ ] Local proxy, Pi, Claude Code, and GUI adapters remain deferred.
 
 ## Risks and Mitigations
 
