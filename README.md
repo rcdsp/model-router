@@ -2,7 +2,7 @@
 
 A reusable, fail-open model-routing core with a native OpenCode integration. Future Pi, Claude Code, and GUI-client adapters are documented separately but are not active workspace targets.
 
-> **Status:** OpenCode first functional milestone. Jev classification, heuristic fallback, actual per-request model routing, project toggle, and diagnostics are working. Usage/cooldown accounting, routed sub-agent tools, and the local proxy remain in progress.
+> **Status:** OpenCode MVP candidate. Jev classification, heuristic fallback, actual per-request model routing, project controls, routed sub-agents, usage/cooldown persistence, and catalog fallback are implemented. The local proxy and other harness adapters remain deferred.
 
 ## Packages
 
@@ -41,21 +41,46 @@ bun run check
 
 ## OpenCode installation
 
-For local development, link the plugin into OpenCode's global plugin directory:
+### Clean-machine install
+
+Clone the repository, install Bun dependencies, and install a bundled plugin (no development symlink is required):
 
 ```bash
-ln -s "$PWD/packages/opencode-plugin" \
-  "$HOME/.config/opencode/plugins/model-router"
+git clone https://github.com/rcdsp/model-router.git
+cd model-router
+bun install
+bun run install:opencode
 ```
 
-Add `./plugins/model-router` to the `plugins` array in `~/.config/opencode/cli.json`, then restart the background service:
+The installer copies a self-contained bundle to `~/.config/opencode/plugins/model-router`. Add this entry to the `plugins` array in `~/.config/opencode/cli.json`:
+
+```json
+"./plugins/model-router"
+```
+
+Then restart OpenCode:
 
 ```bash
 opencode service restart
 opencode plugin list
 ```
 
-A service restart is required after changing environment variables or workspace dependencies. `opencode reload` reloads configuration but may not replace the running module graph.
+For local development, use `ln -s "$PWD/packages/opencode-plugin" "$HOME/.config/opencode/plugins/model-router"` instead. A service restart is required after changing environment variables or the installed bundle.
+
+### Manual smoke test
+
+1. Start OpenCode in a project and confirm the plugin loads without warnings.
+2. Run `/model-router-status`; confirm routing is ON and Jev is either configured or reported as heuristic fallback.
+3. Run a normal request and confirm the debug log (with `MODEL_ROUTER_DEBUG=1`) reports a model decision without prompt text.
+4. Run `/model-router-toggle`, send a request, and confirm the UI-selected model is preserved while routing is OFF.
+5. Invoke `spawn_routed_agent` and confirm it returns child-agent text.
+6. Re-enable routing and restart OpenCode; confirm project settings persist.
+
+The bundled installer supports a custom destination for testing or managed environments:
+
+```bash
+OPENCODE_PLUGIN_DIR="$HOME/.config/opencode/plugins/model-router" bun run install:opencode
+```
 
 ## Jev classification
 
@@ -101,12 +126,19 @@ MODEL_ROUTER_DEBUG=1 opencode service restart
 
 Diagnostics contain model IDs, routing source, complexity, effort, and session IDs—not prompts or credentials.
 
-## Failure behavior
+## Usage, cooldowns, and failure behavior
+
+Observed usage and cooldowns are persisted at:
+
+```text
+~/.local/share/model-router/ledger.json
+```
+
+The ledger is best-effort. A 429 response or retry error cools down the affected model, and subsequent routing avoids it until the cooldown expires. Provider quota limits are not invented; optional per-request quota values are supported by the core API.
 
 - Missing or invalid Jev configuration falls back to heuristics.
 - Missing model metadata preserves the original model.
-- Routing errors preserve the original model.
-- The router does not invent provider quota limits; the ledger tracks observed usage and cooldowns.
+- Routing, catalog, ledger, and sub-agent errors fail open where possible.
 - Disabling routing preserves the model selected in the OpenCode UI.
 
 ## Future adapters

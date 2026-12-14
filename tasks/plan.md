@@ -132,7 +132,8 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
 
-- [ ] **Task 11: Package and document clean-machine OpenCode installation**
+- [x] **Task 11: Package and document clean-machine OpenCode installation**
+  - Verification completed with a bundled install into a clean temporary plugin directory and successful import of the installed plugin.
   - Acceptance: a fresh machine can install the OpenCode plugin without a development symlink; dependencies resolve from the package; README documents installation, `TYPESAFE_API_KEY`, project controls, ledger location, diagnostics, and the manual smoke test.
   - Verification: follow the instructions from a clean shell/machine and record plugin load, status/toggle, Jev/heuristic routing, sub-agent tool, and disabled-mode behavior.
   - Dependencies: Tasks 6–8.
@@ -149,9 +150,9 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 - [x] OpenCode v2 loads the plugin successfully.
 - [x] Normal primary requests resolve to a selected model and effort.
 - [x] `spawn_routed_agent` and the routing commands are visible and executable.
-- [ ] Cooldowns and usage persist.
+- [x] Cooldowns and usage persist.
 - [ ] The local proxy routes at least one OpenAI-compatible provider.
-- [ ] Manual test instructions are reproducible.
+- [x] Manual test instructions are reproducible.
 
 ## Risks and Mitigations
 

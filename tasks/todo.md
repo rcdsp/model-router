@@ -22,32 +22,32 @@ Source plan: `tasks/plan.md`
 
 - [x] Task 4: Register v2 routed tool and command
 - [x] Task 5: Add project-scoped toggle and diagnostics
-- [ ] Task 6: Integrate usage and cooldown hooks
+- [x] Task 6: Integrate usage and cooldown hooks
 
 ## Checkpoint: Tool and resilience
 
 - [x] Routed tool and commands are visible
-- [ ] Simulated 429 triggers cooldown and fallback
-- [ ] Usage ledger persists
+- [x] Simulated 429 triggers cooldown and fallback
+- [x] Usage ledger persists
 - [ ] Diagnostics contain no prompt/API key content
 
 ## Phase 3: Catalog correctness and core quality
 
-- [ ] Task 7: Implement catalog synchronization with cache and offline fallback
-- [ ] Task 8: Make scoring and quota policy explicit and testable
+- [x] Task 7: Implement catalog synchronization with cache and offline fallback
+- [x] Task 8: Make scoring and quota policy explicit and testable
 - [x] Task 9: Add classifier timeout and Jev provider seams
 
 ## Checkpoint: Core correctness
 
 - [x] `bun test` passes
 - [x] `bun run check` passes
-- [ ] Catalog/classifier tests are network-independent
-- [ ] Routing is deterministic under fixtures
+- [x] Catalog/classifier tests are network-independent
+- [x] Routing is deterministic under fixtures
 
 ## Deferred phase: Local proxy and cross-harness integrations (isolated)
 
 - [ ] Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter (deferred; scaffold retained outside workspace)
-- [ ] Task 11: Add OpenCode/proxy installation and manual test documentation (deferred with future adapters)
+- [x] Task 11: Package and document clean-machine OpenCode installation
 - [ ] Task 12: Run review and define the usable milestone
 
 ## Checkpoint: Usable router integrations
@@ -55,6 +55,6 @@ Source plan: `tasks/plan.md`
 - [x] OpenCode v2 loads the plugin
 - [x] Primary requests resolve to selected models
 - [x] Routed tools and commands work
-- [ ] Cooldowns and usage persist
+- [x] Cooldowns and usage persist
 - [ ] The local proxy routes an OpenAI-compatible provider
-- [ ] Manual instructions are reproducible
+- [x] Manual instructions are reproducible

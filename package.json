@@ -14,7 +14,9 @@
   "workspaces": ["packages/*"],
   "scripts": {
     "check": "bunx tsc -p tsconfig.base.json --noEmit",
-    "test": "bun test --path-ignore-patterns 'experimental/**'"
+    "test": "bun test --path-ignore-patterns 'experimental/**'",
+    "build:opencode": "bun build packages/opencode-plugin/src/index.ts --outfile packages/opencode-plugin/dist/index.js --target bun",
+    "install:opencode": "bash scripts/install-opencode.sh"
   },
   "devDependencies": {
     "@types/bun": "latest",
