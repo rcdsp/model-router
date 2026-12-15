@@ -90,10 +90,20 @@ The plugin uses TypeSafe's documented HTTP API directly because OpenCode runs on
 POST https://api.typesafe.ai/v1/systemone
 ```
 
-Configure the key in the process that starts OpenCode:
+Configure the key in OpenCode's background service:
 
 ```bash
-export TYPESAFE_API_KEY="your-typesafe-key"
+read -rsp "TypeSafe API key: " TYPESAFE_API_KEY
+echo
+opencode service set env TYPESAFE_API_KEY "$TYPESAFE_API_KEY"
+unset TYPESAFE_API_KEY
+opencode service restart
+```
+
+This is stored in OpenCode's local service configuration and must be configured separately on each machine. To remove it later:
+
+```bash
+opencode service unset env TYPESAFE_API_KEY
 opencode service restart
 ```
 
