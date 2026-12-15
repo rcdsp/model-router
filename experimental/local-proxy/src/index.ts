@@ -67,6 +67,15 @@ function usageFromStream(body: string): { inputTokens: number; outputTokens: num
   return undefined;
 }
 
+function completionsUrl(baseUrl: string): URL {
+  const base = new URL(baseUrl);
+  const path = base.pathname.replace(/\/+$/, "");
+  base.pathname = path.endsWith("/v1")
+    ? `${path}/chat/completions`
+    : `${path}/v1/chat/completions`;
+  return base;
+}
+
 export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = fetch) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
@@ -101,12 +110,19 @@ export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = 
     const providerId = selectedEntry?.providerId ?? (originalModel?.includes("/") ? originalModel.split("/", 1)[0] : undefined);
     const provider = providerId ? config.providers[providerId] : undefined;
     if (!provider) return json({ error: `No upstream provider configured for model ${selectedModel ?? ""}` }, 502);
-    const upstream = new URL("/v1/chat/completions", provider.baseUrl.endsWith("/") ? provider.baseUrl : `${provider.baseUrl}/`);
+    const upstream = completionsUrl(provider.baseUrl);
     const headers = new Headers(request.headers);
     headers.delete("host");
+    headers.delete("content-length");
+    headers.set("content-type", "application/json");
     if (provider.apiKey) headers.set("authorization", `Bearer ${provider.apiKey}`);
     const upstreamBody = { ...body, model: selectedModel };
-    const response = await fetchImpl(upstream, { method: "POST", headers, body: JSON.stringify(upstreamBody) });
+    let response: Response;
+    try {
+      response = await fetchImpl(upstream, { method: "POST", headers, body: JSON.stringify(upstreamBody) });
+    } catch {
+      return json({ error: { message: "Upstream request failed", type: "upstream_error" } }, 502);
+    }
     if (response.status === 429 && config.ledger) {
       try {
         await config.ledger.cooldown(selectedEntry?.fullId ?? selectedModel);

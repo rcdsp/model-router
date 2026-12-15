@@ -182,4 +182,41 @@ describe("local proxy", () => {
       outputTokens: 3,
     }]);
   });
+
+  it("preserves a provider API path when forwarding", async () => {
+    let sentUrl = "";
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test/api/v1" } },
+      availableModels: models,
+    }, async (url) => {
+      sentUrl = String(url);
+      return Response.json({ ok: true });
+    });
+
+    await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", messages: [] }),
+    }));
+
+    expect(sentUrl).toBe("https://provider.test/api/v1/chat/completions");
+  });
+
+  it("returns a safe upstream error when forwarding fails", async () => {
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test/v1" } },
+      availableModels: models,
+    }, async () => {
+      throw new Error("network details must not leak");
+    });
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", messages: [] }),
+    }));
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: { message: "Upstream request failed", type: "upstream_error" },
+    });
+  });
 });
