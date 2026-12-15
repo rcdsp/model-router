@@ -96,8 +96,9 @@ function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {
     const value = entry as {
       providerID?: unknown;
       id?: unknown;
-      cost?: { input?: unknown; output?: unknown };
+      cost?: { input?: unknown; output?: unknown } | Array<{ input?: unknown; output?: unknown }>;
       capabilities?: { tools?: unknown; context?: unknown; output?: unknown };
+      limit?: { context?: unknown; output?: unknown };
     };
     if (typeof value.providerID !== "string" || typeof value.id !== "string") continue;
     result.push({
@@ -107,8 +108,12 @@ function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {
       isFree: Array.isArray(value.cost) ? value.cost.length > 0 && (value.cost[0] as any)?.input === 0 && (value.cost[0] as any)?.output === 0 : value.cost?.input === 0 && value.cost?.output === 0,
       capabilities: {
         toolCall: typeof value.capabilities?.tools === "boolean" ? value.capabilities.tools : undefined,
-        context: typeof value.capabilities?.context === "number" ? value.capabilities.context : undefined,
-        output: typeof value.capabilities?.output === "number" ? value.capabilities.output : undefined,
+        context: typeof value.limit?.context === "number"
+          ? value.limit.context
+          : typeof value.capabilities?.context === "number" ? value.capabilities.context : undefined,
+        output: typeof value.limit?.output === "number"
+          ? value.limit.output
+          : typeof value.capabilities?.output === "number" ? value.capabilities.output : undefined,
       },
     });
   }

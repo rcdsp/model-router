@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import plugin, { formatRouteDiagnostic, jevConfigFrom } from "../src/index.ts";
+import plugin, { formatRouteDiagnostic, jevConfigFrom, modelsFromRegistry } from "../src/index.ts";
 
 describe("OpenCode v2 plugin", () => {
   it("reads Jev configuration without exposing secrets", () => {
@@ -28,6 +28,22 @@ describe("OpenCode v2 plugin", () => {
     expect(diagnostic).toContain("Thinking effort: high");
     expect(diagnostic).not.toContain("prompt");
     expect(diagnostic).not.toContain("secret");
+  });
+
+  it("normalizes OpenCode model limits and tool capability metadata", () => {
+    expect(modelsFromRegistry([{
+      providerID: "provider",
+      id: "model",
+      cost: [{ input: 0, output: 0 }],
+      capabilities: { tools: true },
+      limit: { context: 256_000, output: 32_000 },
+    }])).toEqual([{
+      providerId: "provider",
+      modelId: "model",
+      fullId: "provider/model",
+      isFree: true,
+      capabilities: { toolCall: true, context: 256_000, output: 32_000 },
+    }]);
   });
 
   it("has the documented plugin identity and setup contract", () => {
