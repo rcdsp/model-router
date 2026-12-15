@@ -92,7 +92,13 @@ export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = 
     if (provider.apiKey) headers.set("authorization", `Bearer ${provider.apiKey}`);
     const upstreamBody = { ...body, model: selectedModel };
     const response = await fetchImpl(upstream, { method: "POST", headers, body: JSON.stringify(upstreamBody) });
-    if (!body.stream && config.ledger) {
+    if (response.status === 429 && config.ledger) {
+      try {
+        await config.ledger.cooldown(selectedEntry?.fullId ?? selectedModel);
+      } catch {
+        // Cooldown persistence is best effort and must not block the response.
+      }
+    } else if (!body.stream && config.ledger) {
       try {
         const usage = usageFromResponse(await response.clone().json());
         if (usage) await config.ledger.record({

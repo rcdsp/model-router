@@ -108,4 +108,24 @@ describe("local proxy", () => {
       outputTokens: 7,
     }]);
   });
+
+  it("marks the selected model cooled down on an upstream 429", async () => {
+    const cooldowns: any[] = [];
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test" } },
+      availableModels: models,
+      ledger: {
+        record: async () => undefined,
+        cooldown: async (model, durationMs) => cooldowns.push({ model, durationMs }),
+      },
+    }, async () => new Response("rate limited", { status: 429 }));
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", messages: [] }),
+    }));
+
+    expect(response.status).toBe(429);
+    expect(cooldowns).toEqual([{ model: "upstream/fast", durationMs: undefined }]);
+  });
 });
