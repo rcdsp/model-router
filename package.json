@@ -11,10 +11,11 @@
     "url": "https://github.com/rcdsp/model-router/issues"
   },
   "private": true,
-  "workspaces": ["packages/*"],
+  "workspaces": ["packages/*", "experimental/local-proxy"],
   "scripts": {
     "check": "bunx tsc -p tsconfig.base.json --noEmit",
     "test": "bun test --path-ignore-patterns 'experimental/**'",
+    "test:proxy": "bun test experimental/local-proxy/test",
     "build:opencode": "bun build packages/opencode-plugin/src/index.ts --outfile packages/opencode-plugin/dist/index.js --target bun",
     "install:opencode": "bash scripts/install-opencode.sh"
   },

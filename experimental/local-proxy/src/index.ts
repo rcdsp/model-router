@@ -31,6 +31,10 @@ function json(data: unknown, status = 200): Response {
   return Response.json(data, { status });
 }
 
+function requestError(message: string, status = 400): Response {
+  return json({ error: { message, type: "invalid_request_error" } }, status);
+}
+
 export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = fetch) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
@@ -41,8 +45,16 @@ export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = 
     }
     if (url.pathname !== "/v1/chat/completions" || request.method !== "POST") return json({ error: "Not found" }, 404);
 
-    const body = await request.json() as { model?: string; messages?: unknown; [key: string]: unknown };
+    let body: { model?: string; messages?: unknown; [key: string]: unknown };
+    try {
+      body = await request.json() as typeof body;
+    } catch {
+      return requestError("Invalid JSON request body");
+    }
     const originalModel = body.model;
+    if (typeof originalModel !== "string" || !originalModel) {
+      return requestError("A model is required");
+    }
     let selectedModel = originalModel;
     try {
       if (config.enabled !== false) {

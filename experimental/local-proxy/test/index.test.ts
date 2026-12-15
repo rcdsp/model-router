@@ -52,4 +52,32 @@ describe("local proxy", () => {
     }));
     expect(body.model).toBe("upstream/fast");
   });
+
+  it("returns an OpenAI-compatible error for malformed JSON", async () => {
+    const handler = createProxyHandler({ providers: {}, availableModels: models });
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: { message: "Invalid JSON request body", type: "invalid_request_error" },
+    });
+  });
+
+  it("requires a model for chat completions", async () => {
+    const handler = createProxyHandler({ providers: {}, availableModels: models });
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [] }),
+    }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: { message: "A model is required", type: "invalid_request_error" },
+    });
+  });
 });
