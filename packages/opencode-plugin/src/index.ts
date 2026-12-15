@@ -56,6 +56,29 @@ function textFromPromptInput(input: unknown): string {
   return "";
 }
 
+export function formatRouteDiagnostic(input: {
+  source: Classification["source"];
+  complexity: Classification["complexity"];
+  role: Classification["role"];
+  orchestration: boolean;
+  model: string;
+  effort: string;
+  tier: string;
+  fallback: boolean;
+}): string {
+  return [
+    "Model router decision",
+    `Source: ${input.source}`,
+    `Complexity: ${input.complexity}`,
+    `Role: ${input.role}`,
+    `Orchestration: ${input.orchestration ? "recommended" : "not recommended"}`,
+    `Model: ${input.model}`,
+    `Thinking effort: ${input.effort}`,
+    `Tier: ${input.tier}`,
+    `Fallback available: ${input.fallback ? "yes" : "no"}`,
+  ].join("\n");
+}
+
 export function jevConfigFrom(options: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env) {
   const apiKey = typeof options.typesafeApiKey === "string"
     ? options.typesafeApiKey
@@ -315,7 +338,21 @@ export const ModelRouterPlugin = Plugin.define({
         resolvedModel.providerID = decision.model.providerId;
         resolvedModel.id = decision.model.modelId;
         resolvedModel.variant = decision.effort;
-        log("routed", { sessionID: event.sessionID, model: decision.model.fullId, effort: decision.effort, resolved: `${resolvedModel.providerID}/${resolvedModel.id}` });
+        const fallback = decision.fallbackChain.length > 0;
+        const diagnostic = {
+          sessionID: event.sessionID,
+          source: classification.source,
+          complexity: classification.complexity,
+          role: classification.role,
+          orchestration: classification.orchestration,
+          model: decision.model.fullId,
+          effort: decision.effort,
+          tier: decision.tier,
+          fallback,
+          resolved: `${resolvedModel.providerID}/${resolvedModel.id}`,
+        };
+        log("routed", diagnostic);
+        if (diagnostics) await announce(event.sessionID, formatRouteDiagnostic(diagnostic));
       } catch (error) {
         log("skipped", { reason: "routing-error", error: error instanceof Error ? error.name : "unknown" });
       }

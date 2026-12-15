@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import plugin, { jevConfigFrom } from "../src/index.ts";
+import plugin, { formatRouteDiagnostic, jevConfigFrom } from "../src/index.ts";
 
 describe("OpenCode v2 plugin", () => {
   it("reads Jev configuration without exposing secrets", () => {
@@ -10,6 +10,24 @@ describe("OpenCode v2 plugin", () => {
       apiKey: "option-key", timeoutMs: 800,
     });
     expect(jevConfigFrom({}, {})).toBeUndefined();
+  });
+
+  it("formats metadata-only route diagnostics with thinking effort", () => {
+    const diagnostic = formatRouteDiagnostic({
+      source: "jev",
+      complexity: "high",
+      role: "architecture",
+      orchestration: true,
+      model: "test/strong",
+      effort: "high",
+      tier: "heavy",
+      fallback: false,
+    });
+    expect(diagnostic).toContain("Source: jev");
+    expect(diagnostic).toContain("Model: test/strong");
+    expect(diagnostic).toContain("Thinking effort: high");
+    expect(diagnostic).not.toContain("prompt");
+    expect(diagnostic).not.toContain("secret");
   });
 
   it("has the documented plugin identity and setup contract", () => {

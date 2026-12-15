@@ -163,6 +163,29 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 - [x] Manual test instructions are reproducible.
 - [ ] Local proxy, Pi, Claude Code, and GUI adapters remain deferred.
 
+### OpenCode Improvements and Corrections
+
+- [x] **Task 13: Preserve the OpenCode-selected model when routing is disabled**
+  - Bug: `model.request` can reapply a cached routed model and effort after routing is toggled OFF, causing later requests in the same session to use the router's previous selection instead of OpenCode's selection.
+  - Acceptance: disabled routing is a complete no-op; OpenCode's provider, model, and thinking effort are preserved before a request and after an ON → OFF transition within an existing session. Cached router decisions must not be applied while disabled.
+  - Verification: regression tests cover disabled-before-request, toggle-off-after-routing, preservation of model and effort, and re-enable behavior.
+  - Dependencies: Tasks 3–5.
+  - Scope: Small.
+
+- [x] **Task 14: Make Jev complexity affect model selection**
+  - Gap: Jev and the heuristic classifier produce low/medium/high complexity, but the scorer currently ranks all eligible models primarily by capability score and quota balance. A single highest-ranked model can therefore be selected for every prompt, even when the requested complexity differs.
+  - Acceptance: low-complexity prompts prefer light/smaller models, medium prompts prefer balanced models, and high-complexity prompts prefer heavy/reasoning-capable models. Tool, context, cooldown, quota, and availability constraints still apply, with deterministic fallback when the preferred tier is unavailable.
+  - Verification: focused scorer tests prove that low, medium, and high classifications can select different model tiers and that fallback ordering remains deterministic.
+  - Dependencies: Tasks 7–9.
+  - Scope: Medium.
+
+- [x] **Task 15: Expose per-turn routing decisions and thinking effort**
+  - Gap: users currently see the selected model in OpenCode but not the routed thinking effort or the metadata explaining the Jev/heuristic classification and selection.
+  - Acceptance: when diagnostics are enabled, each primary turn exposes metadata-only routing information including classification source, complexity, role, orchestration recommendation, selected provider/model, thinking effort, tier, and fallback status. No prompt or credential content is shown. If OpenCode supports an end-of-turn user-visible diagnostic, use it; otherwise document the debug-log/status output as the supported surface.
+  - Verification: tests assert that per-turn diagnostics include model and effort, omit prompt/API-key content, and distinguish Jev from heuristic fallback.
+  - Dependencies: Tasks 3–5 and Task 14.
+  - Scope: Small.
+
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
