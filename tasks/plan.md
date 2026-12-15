@@ -8,18 +8,19 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 
 ## Current State
 
-- **OpenCode MVP:** complete and verified against OpenCode `2.4.1`.
+- **OpenCode MVP:** complete against the pinned OpenCode `2.4.1` package API; the active machine runs OpenCode `2.5.1`, which has plugin-list and model-metadata smoke coverage but is not yet a formally supported runtime.
 - **Core:** heuristic classification, optional TypeSafe Jev classification, catalog synchronization, capability filtering, deterministic scoring, usage ledger, cooldown handling, and fail-open routing are implemented.
 - **Plugin:** v2 hooks route primary requests and effort variants; project toggle/status commands, metadata-only diagnostics, and `spawn_routed_agent` are implemented.
 - **Resilience:** usage extraction and 429/retry cooldowns persist across processes; malformed responses and filesystem/network failures fail open.
 - **Distribution:** `bun run install:opencode` produces and installs a self-contained plugin bundle without a development symlink. README documents TypeSafe configuration through `opencode service set env`.
-- **Validation:** 19 active tests pass, TypeScript checks pass, the bundle builds, clean-directory bundle import succeeds, and a live OpenCode request returned `READY` with routing diagnostics.
+- **Validation:** 23 root tests and 11 proxy-focused tests pass, TypeScript checks pass, the bundle builds, the bundled plugin is installed and listed by the active OpenCode service, and prior live OpenCode requests returned `READY` with routing diagnostics.
 
 ## Remaining Gaps
 
-- The local proxy, Pi, Claude Code, and GUI adapters are intentionally deferred.
+- The local proxy is in progress; Pi, Claude Code, and GUI adapters remain deferred until the proxy contract is stable.
 - The clean-machine flow has been verified with a bundled temporary installation; a second physical Linux machine should still be used for final user acceptance.
 - Provider-specific usage payloads may expose more accounting fields than the current best-effort extractor recognizes.
+- OpenCode 2.5.1 runtime compatibility is not formally released; package dependencies remain pinned to 2.4.1 pending installation/configuration and live-hook acceptance.
 
 ## Architecture Decisions
 
@@ -138,7 +139,20 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Verification: request/response contract tests, mocked upstream tests, and one real local-provider smoke test.
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
-  - Progress: workspace/test integration, request validation, non-streaming and streamed usage accounting, 429 cooldown recording, streaming passthrough, provider-path forwarding, and safe upstream transport errors are implemented. Authentication policy, graceful shutdown, provider fallback, catalog integration, and real-provider smoke testing remain.
+  - Completed slices:
+    - [x] Include the proxy as a Bun workspace package and add `bun run test:proxy`.
+    - [x] Validate malformed JSON and missing model requests with OpenAI-shaped errors.
+    - [x] Forward non-streaming and streaming chat completions while preserving response bodies.
+    - [x] Record non-streaming and final streaming usage through an injected ledger seam.
+    - [x] Record model cooldowns on upstream HTTP 429 responses.
+    - [x] Preserve provider API path prefixes, remove stale content length, and return safe upstream transport errors.
+    - [x] Bind the server to loopback by default in `createProxyServer`.
+  - Remaining slices:
+    - [ ] Define and test fallback when the routed provider is unavailable; preserve the originally requested model as the fail-open path.
+    - [ ] Add loopback/authentication policy and tests; keep unauthenticated loopback as the safe default unless configured otherwise.
+    - [ ] Add graceful shutdown and lifecycle tests.
+    - [ ] Decide whether proxy catalog/model discovery remains explicit configuration for V1 or uses shared catalog synchronization.
+    - [ ] Run one real OpenAI-compatible upstream or local-provider smoke test without committing credentials.
 
 - [x] **Task 11: Package and document clean-machine OpenCode installation**
   - Verification completed with a bundled install into a clean temporary plugin directory and successful import of the installed plugin.
@@ -148,7 +162,7 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Scope: Medium.
 
 - [x] **Task 12: Review and release the OpenCode MVP**
-  - Verification completed: 19 tests pass, type checking passes, the bundled plugin installs/imports from a clean temporary directory, OpenCode service restart succeeds, and a live `opencode run` returns `READY` with routing diagnostics.
+  - Verification completed: 23 root tests pass, type checking passes, the bundled plugin installs/imports from a clean temporary directory, OpenCode service restart succeeds, and a live `opencode run` returns `READY` with routing diagnostics.
   - Acceptance: no known startup errors; routing, controls, sub-agent execution, usage/cooldown behavior, and fail-open behavior work end to end; no unbounded network calls occur in the message path; deferred Pi, Claude Code, proxy, and catalog extensions are explicitly listed.
   - Verification: `bun test`, `bun run check`, clean-machine installation, manual OpenCode checklist, and code review.
   - Dependencies: Tasks 6–8 and 11.
@@ -186,6 +200,13 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Verification: tests assert that per-turn diagnostics include model and effort, omit prompt/API-key content, and distinguish Jev from heuristic fallback.
   - Dependencies: Tasks 3–5 and Task 14.
   - Scope: Small.
+
+- [ ] **Task 16: Validate the active OpenCode runtime**
+  - Gap: the repository pins `@opencode/plugin` and `@opencode/client` to 2.4.1, while the active machine runs OpenCode 2.5.1. The plugin is listed and model metadata normalization has been corrected, but formal compatibility is not yet claimed.
+  - Acceptance: document the supported plugin registration configuration, verify bundled installation and service loading on the target runtime, verify primary routing/toggle/tool/usage hooks, and either support 2.5.1 with updated dependency pins or explicitly retain 2.4.1 as the supported runtime.
+  - Verification: clean bundled install, `opencode plugin list`, live simple/medium/high prompt checks, OFF/ON toggle check, `spawn_routed_agent`, and metadata-only diagnostics.
+  - Dependencies: Tasks 11–15.
+  - Scope: Medium.
 
 ## Risks and Mitigations
 

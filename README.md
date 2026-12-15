@@ -2,7 +2,7 @@
 
 A reusable, fail-open model-routing core with a native OpenCode integration. Future Pi, Claude Code, and GUI-client adapters are documented separately but are not active workspace targets.
 
-> **Status:** OpenCode MVP complete. Jev classification, heuristic fallback, actual per-request model routing, project controls, routed sub-agents, usage/cooldown persistence, and catalog fallback are implemented. The local proxy and other harness adapters remain deferred.
+> **Status:** OpenCode MVP complete; correction tasks and local-proxy implementation are in progress. Jev classification, heuristic fallback, per-request model routing, project controls, routed sub-agents, usage/cooldown persistence, and catalog fallback are implemented.
 
 ## Packages
 
@@ -36,6 +36,7 @@ Jev is used only for main-request classification. Sub-agent routing remains loca
 ```bash
 bun install
 bun test
+bun run test:proxy
 bun run check
 ```
 
@@ -52,7 +53,7 @@ bun install
 bun run install:opencode
 ```
 
-The installer copies a self-contained bundle to `~/.config/opencode/plugins/model-router`. Add this entry to the `plugins` array in `~/.config/opencode/cli.json`:
+The installer copies a self-contained bundle to `~/.config/opencode/plugins/model-router`. Register this path in the active OpenCode configuration's `plugins` array. For the current local setup:
 
 ```json
 "./plugins/model-router"
