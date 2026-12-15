@@ -91,6 +91,19 @@ describe("OpenCode v2 plugin", () => {
     });
 
     expect(resolved).toEqual({ providerID: "test", id: "fast", variant: "low" });
+    await commands.get("model-router-toggle")?.execute({ sessionID: "session" });
+    const promptSelected = { providerID: "prompt-provider", id: "prompt-model", variant: "high" };
+    await hooks.get("model.request")?.({
+      sessionID: "session",
+      agent: "build",
+      kind: "primary",
+      model: promptSelected,
+    });
+    expect(promptSelected).toEqual({
+      providerID: "prompt-provider",
+      id: "prompt-model",
+      variant: "high",
+    });
 
     const home = process.env.HOME;
     const testHome = `/tmp/model-router-hook-test-${Date.now()}`;

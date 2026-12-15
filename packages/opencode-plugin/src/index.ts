@@ -181,6 +181,10 @@ export const ModelRouterPlugin = Plugin.define({
         execute: async ({ sessionID }) => {
           const enabled = !(await getAutoRoutingEnabled(ctx.location.directory));
           await setAutoRoutingEnabled(ctx.location.directory, enabled);
+          if (!enabled) {
+            decisions.delete(sessionID);
+            classifications.delete(sessionID);
+          }
           const state = enabled ? "ON" : "OFF";
           await announce(sessionID, `Model router: ${state}\n${enabled ? "Requests will be routed automatically." : "Requests will use the model selected in OpenCode."}`);
           log("toggle", { enabled, directory: ctx.location.directory });
@@ -249,7 +253,11 @@ export const ModelRouterPlugin = Plugin.define({
       }
     });
 
-    await ctx.session.hook("model.request", (event) => {
+    await ctx.session.hook("model.request", async (event) => {
+      if (!(await getAutoRoutingEnabled(ctx.location.directory))) {
+        log("model-request", { sessionID: event.sessionID, kind: event.kind, routing: "disabled", model: `${event.model.providerID}/${event.model.id}` });
+        return;
+      }
       const decision = event.kind === "primary" ? decisions.get(event.sessionID) : undefined;
       if (decision) {
         const model = event.model as { providerID: string; id: string; variant?: string };
