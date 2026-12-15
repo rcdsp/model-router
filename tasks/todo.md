@@ -18,17 +18,18 @@ Source plan: `tasks/plan.md`
 
 ## MVP validation
 
-- [x] `bun test` passes: 19 tests.
+- [x] `bun test` passes: 23 root tests; `bun run test:proxy` passes 11 focused proxy tests.
 - [x] `bun run check` passes.
 - [x] OpenCode bundle builds successfully.
 - [x] Bundled plugin installs/imports from a clean temporary directory.
 - [x] Live OpenCode request completes with routing diagnostics.
 - [x] Manual installation and TypeSafe service-environment instructions are documented.
 - [ ] Repeat installation and live smoke test on a separate Linux machine.
+- [ ] Validate the active OpenCode 2.5.1 runtime or explicitly retain 2.4.1 as the supported runtime.
 
 ## Post-MVP backlog
 
-- [ ] Define and implement the local OpenAI-compatible proxy.
+- [ ] Complete the local OpenAI-compatible proxy: provider fallback, authentication policy, graceful shutdown, catalog decision, and real upstream smoke test remain.
 - [ ] Add Pi adapter.
 - [ ] Add Claude Code adapter.
 - [ ] Add GUI/client adapters.
