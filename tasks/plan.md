@@ -4,15 +4,22 @@ Source spec: `PLAN.md`
 
 ## Overview
 
-Turn the routing core into a reusable model-routing service with a verified OpenCode 2.4.1 v2 server adapter and a future local HTTP proxy adapter. The first usable OpenCode milestone will route requests through documented session hooks, expose a routed sub-agent tool/command, persist usage/cooldowns, and provide deterministic tests plus a documented manual test flow. The proxy remains an important cross-harness path for Pi, T3 Code, and other GUI clients, but does not replace a working OpenCode adapter when OpenCode exposes the required hooks.
+Turn the routing core into a reusable, fail-open routing service with a verified OpenCode 2.4.1 v2 server adapter. The OpenCode MVP is complete: it routes primary requests, exposes project controls and `spawn_routed_agent`, persists observed usage/cooldowns, synchronizes catalog metadata with offline fallback, provides deterministic tests, and has a clean-machine installer. The local proxy and other harness adapters remain post-MVP work.
 
-## Current State and Gaps
+## Current State
 
-- `packages/core` has initial types, heuristic classification, catalog defaults, ledger, and scorer, but lacks focused tests and robust filesystem/error handling.
-- `packages/opencode-plugin` currently targets the old `@opencode-ai/plugin` API and must migrate to the OpenCode 2.4.1 v2 package/API (`@opencode/plugin@2.4.1`).
-- The v2 runtime has been verified to invoke `ctx.session.hook("prompt")`, `ctx.session.hook("context")`, `ctx.session.hook("model.request")`, and `ctx.session.hook("experimental.model.resolve")` during real requests. The adapter now uses prompt capture, model resolution, and model-request mutation; usage/accounting remains outstanding.
-- The catalog reads a cache but does not yet fetch `models.dev` or use an offline `@opencode-ai/models` snapshot.
-- The scorer currently uses a fixed quota and default capabilities; these need explicit configuration and tests before being treated as production routing behavior.
+- **OpenCode MVP:** complete and verified against OpenCode `2.4.1`.
+- **Core:** heuristic classification, optional TypeSafe Jev classification, catalog synchronization, capability filtering, deterministic scoring, usage ledger, cooldown handling, and fail-open routing are implemented.
+- **Plugin:** v2 hooks route primary requests and effort variants; project toggle/status commands, metadata-only diagnostics, and `spawn_routed_agent` are implemented.
+- **Resilience:** usage extraction and 429/retry cooldowns persist across processes; malformed responses and filesystem/network failures fail open.
+- **Distribution:** `bun run install:opencode` produces and installs a self-contained plugin bundle without a development symlink. README documents TypeSafe configuration through `opencode service set env`.
+- **Validation:** 19 active tests pass, TypeScript checks pass, the bundle builds, clean-directory bundle import succeeds, and a live OpenCode request returned `READY` with routing diagnostics.
+
+## Remaining Gaps
+
+- The local proxy, Pi, Claude Code, and GUI adapters are intentionally deferred.
+- The clean-machine flow has been verified with a bundled temporary installation; a second physical Linux machine should still be used for final user acceptance.
+- Provider-specific usage payloads may expose more accounting fields than the current best-effort extractor recognizes.
 
 ## Architecture Decisions
 
@@ -89,7 +96,7 @@ Turn the routing core into a reusable model-routing service with a verified Open
   - Files likely touched: `packages/core/src/ledger.ts`, `packages/opencode-plugin/src/events.ts`, `packages/opencode-plugin/src/index.ts`, tests.
   - Scope: Medium.
 
-### Checkpoint: Tool and resilience *(in progress)*
+### Checkpoint: Tool and resilience *(complete)*
 
 - [x] Plugin exposes `spawn_routed_agent` in OpenCode.
 - [x] Simulated 429 causes cooldown and a later route avoids that model.
@@ -178,12 +185,18 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 5. **Sub-agent execution:** use the OpenCode SDK. Keep a narrow injected seam only so tests can avoid network/provider calls and so environment failures are diagnosable.
 6. **429 testing:** mocked execution is acceptable for automated tests once the mock matches the SDK's real 429 error shape. A live provider rate-limit test is optional, not required.
 
-## Remaining Open Questions
+## Post-MVP Next Steps
 
-1. Which OpenCode v2 package surface should be treated as the long-term dependency: the documented `@opencode/plugin@2.4.1` API or a separately published compatibility package?
-2. Which upstream protocols should the first local-proxy milestone support beyond OpenAI-compatible HTTP (OpenCode Go WebSocket, decision models, Anthropic, Google)?
-3. Should project-local routing state be shared between the OpenCode plugin and local proxy, or controlled through a common CLI/config file?
+1. Perform final user acceptance on a separate Linux machine using the documented bundle installer.
+2. Improve release packaging if OpenCode distribution requirements change; keep the bundled installer as the supported MVP path.
+3. Define and implement the local proxy as a separate milestone, starting with OpenAI-compatible HTTP.
+4. Add Pi, Claude Code, and GUI adapters only after the proxy contract is stable.
+
+## Deferred Design Questions
+
+1. Which upstream protocols should the first local-proxy milestone support beyond OpenAI-compatible HTTP?
+2. Should project-local routing state be shared between the OpenCode plugin and local proxy, or controlled through a common CLI/config file?
 
 ## Source Notes
 
-OpenCode `v2.4.1` was verified locally with `opencode --version`. Real requests confirmed prompt capture, Jev classification, `experimental.model.resolve`, `model.request` mutation, and actual assistant records using the routed model and variant. The adapter also registers project toggle/status commands and best-effort usage/429 hooks. Remaining OpenCode work is the routed sub-agent tool and stronger fixture coverage. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/.
+OpenCode `2.4.1` was verified locally with `opencode --version`. Real requests confirmed prompt capture, heuristic/Jev classification seams, `experimental.model.resolve`, `model.request` mutation, actual assistant records using the routed model and variant, project controls, and child-session isolation. Automated fixtures cover usage persistence, 429 cooldowns, catalog refresh/cache fallback, capability eligibility, quota configuration, and deterministic scoring. The bundled installer and live `opencode run` flow were also verified. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/.
