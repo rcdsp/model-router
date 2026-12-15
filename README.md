@@ -9,7 +9,7 @@ A reusable, fail-open model-routing core with a native OpenCode integration. Fut
 - `@local/model-router-core` — harness-agnostic classification, TypeSafe Jev adapter, catalog, scoring, ledger, and routing contracts.
 - `@local/opencode-router` — OpenCode 2.4.1 v2 server plugin.
 - `docs/future-adapters/adapter-spec.md` — folded specifications for future Pi, Claude Code, and GUI adapters.
-- `experimental/local-proxy/` — isolated, non-workspace proxy scaffold retained for later work.
+- `experimental/local-proxy/` — workspace proxy package under incremental development; GUI support remains deferred.
 
 ## How routing works
 
@@ -153,7 +153,7 @@ The ledger is best-effort. A 429 response or retry error cools down the affected
 
 ## Future adapters
 
-Future Pi, Claude Code, and T3/GUI work is intentionally folded out of the active workspace. The design notes are in [`docs/future-adapters/adapter-spec.md`](./docs/future-adapters/adapter-spec.md), and the proxy scaffold is retained under `experimental/local-proxy/` without being part of the root workspace.
+Future Pi and Claude Code work is intentionally folded out of the active workspace. The design notes are in [`docs/future-adapters/adapter-spec.md`](./docs/future-adapters/adapter-spec.md), and the proxy package is retained under `experimental/local-proxy/` while its contract is stabilized.
 
 ## Planning documents
 

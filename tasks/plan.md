@@ -133,11 +133,12 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 
 These items are intentionally outside the active OpenCode milestone. Their specifications and an isolated proxy scaffold live under `docs/future-adapters/` and `experimental/`.
 
-- [ ] **Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter** *(deferred; isolated scaffold and contract tests retained)*
+- [ ] **Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter** *(in progress; GUI rollout remains deferred)*
   - Acceptance: an OpenAI-compatible localhost endpoint accepts prompts, routes through core, forwards supported upstream requests, records usage, and returns provider-compatible responses.
   - Verification: request/response contract tests, mocked upstream tests, and one real local-provider smoke test.
   - Dependencies: Tasks 7–9.
   - Scope: Large; split if it exceeds one focused session.
+  - Progress: workspace/test integration, request validation, non-streaming and streamed usage accounting, 429 cooldown recording, streaming passthrough, provider-path forwarding, and safe upstream transport errors are implemented. Authentication policy, graceful shutdown, provider fallback, catalog integration, and real-provider smoke testing remain.
 
 - [x] **Task 11: Package and document clean-machine OpenCode installation**
   - Verification completed with a bundled install into a clean temporary plugin directory and successful import of the installed plugin.

@@ -1,6 +1,6 @@
 # Local model-router proxy
 
-Minimal OpenAI-compatible loopback adapter for GUI clients such as T3 Code.
+Incremental OpenAI-compatible loopback adapter for GUI clients such as T3 Code.
 
 ## Current scope
 
@@ -11,6 +11,9 @@ Minimal OpenAI-compatible loopback adapter for GUI clients such as T3 Code.
 - configurable provider base URLs and API keys
 - fail-open forwarding when routing is disabled or fails
 - streaming responses are passed through unchanged
+- non-streaming and final streaming usage events are recorded when a ledger is supplied
+- upstream 429 responses record model cooldowns when a ledger is supplied
+- malformed requests and upstream transport failures return OpenAI-shaped errors
 
 ## Example
 
@@ -35,4 +38,4 @@ createProxyServer({
 });
 ```
 
-The proxy is an adapter scaffold, not yet a production gateway. Authentication policy, provider catalog synchronization, usage extraction for streamed responses, and graceful shutdown are still required before exposing it beyond loopback.
+The proxy is not yet a production gateway. Authentication policy, provider catalog synchronization, and graceful shutdown are still required before exposing it beyond loopback. Run its focused suite with `bun run test:proxy`; the root test command intentionally excludes this deferred adapter.
