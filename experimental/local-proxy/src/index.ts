@@ -52,6 +52,21 @@ function usageFromResponse(body: unknown): { inputTokens: number; outputTokens: 
   return { inputTokens, outputTokens };
 }
 
+function usageFromStream(body: string): { inputTokens: number; outputTokens: number } | undefined {
+  for (const line of body.split(/\r?\n/)) {
+    if (!line.startsWith("data:")) continue;
+    const data = line.slice(5).trim();
+    if (!data || data === "[DONE]") continue;
+    try {
+      const usage = usageFromResponse(JSON.parse(data));
+      if (usage) return usage;
+    } catch {
+      // Ignore non-JSON SSE data and continue looking for a usage event.
+    }
+  }
+  return undefined;
+}
+
 export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = fetch) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
@@ -101,6 +116,17 @@ export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = 
     } else if (!body.stream && config.ledger) {
       try {
         const usage = usageFromResponse(await response.clone().json());
+        if (usage) await config.ledger.record({
+          model: selectedEntry?.fullId ?? selectedModel,
+          provider: providerId,
+          ...usage,
+        });
+      } catch {
+        // Usage accounting is best effort and must not block the response.
+      }
+    } else if (body.stream && config.ledger) {
+      try {
+        const usage = usageFromStream(await response.clone().text());
         if (usage) await config.ledger.record({
           model: selectedEntry?.fullId ?? selectedModel,
           provider: providerId,

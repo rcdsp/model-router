@@ -128,4 +128,58 @@ describe("local proxy", () => {
     expect(response.status).toBe(429);
     expect(cooldowns).toEqual([{ model: "upstream/fast", durationMs: undefined }]);
   });
+
+  it("passes streaming response bytes through unchanged", async () => {
+    const stream = [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n",
+      "data: [DONE]\n\n",
+    ].join("");
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test" } },
+      availableModels: models,
+    }, async () => new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", stream: true, messages: [] }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(await response.text()).toBe(stream);
+  });
+
+  it("records usage from a final streaming usage event", async () => {
+    const usage: any[] = [];
+    const stream = [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n",
+      "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":4,\"completion_tokens\":3}}\n\n",
+      "data: [DONE]\n\n",
+    ].join("");
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test" } },
+      availableModels: models,
+      ledger: {
+        record: async (event) => usage.push(event),
+        cooldown: async () => undefined,
+      },
+    }, async () => new Response(stream, {
+      headers: { "content-type": "text/event-stream" },
+    }));
+
+    await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", stream: true, messages: [] }),
+    }));
+
+    expect(usage).toEqual([{
+      model: "upstream/fast",
+      provider: "upstream",
+      inputTokens: 4,
+      outputTokens: 3,
+    }]);
+  });
 });
