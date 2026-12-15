@@ -80,4 +80,32 @@ describe("local proxy", () => {
       error: { message: "A model is required", type: "invalid_request_error" },
     });
   });
+
+  it("records usage from a non-streaming upstream response", async () => {
+    const usage: any[] = [];
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test" } },
+      availableModels: models,
+      ledger: {
+        record: async (event) => usage.push(event),
+        cooldown: async () => undefined,
+      },
+    }, async () => Response.json({
+      id: "chatcmpl_usage",
+      usage: { prompt_tokens: 12, completion_tokens: 7 },
+    }));
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "upstream/fast", messages: [{ role: "user", content: "Hi" }] }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect(usage).toEqual([{
+      model: "upstream/fast",
+      provider: "upstream",
+      inputTokens: 12,
+      outputTokens: 7,
+    }]);
+  });
 });

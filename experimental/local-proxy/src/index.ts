@@ -9,6 +9,12 @@ export interface ProxyConfig {
   providers: Record<string, ProxyProvider>;
   availableModels: AvailableModel[];
   enabled?: boolean;
+  ledger?: ProxyLedger;
+}
+
+export interface ProxyLedger {
+  record(event: { model: string; provider?: string; inputTokens: number; outputTokens: number }): Promise<void>;
+  cooldown(model: string, durationMs?: number): Promise<void>;
 }
 
 export type ProxyFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -33,6 +39,17 @@ function json(data: unknown, status = 200): Response {
 
 function requestError(message: string, status = 400): Response {
   return json({ error: { message, type: "invalid_request_error" } }, status);
+}
+
+function usageFromResponse(body: unknown): { inputTokens: number; outputTokens: number } | undefined {
+  if (!body || typeof body !== "object") return undefined;
+  const usage = (body as { usage?: unknown }).usage;
+  if (!usage || typeof usage !== "object") return undefined;
+  const value = usage as Record<string, unknown>;
+  const inputTokens = value.prompt_tokens ?? value.input_tokens;
+  const outputTokens = value.completion_tokens ?? value.output_tokens;
+  if (typeof inputTokens !== "number" || typeof outputTokens !== "number") return undefined;
+  return { inputTokens, outputTokens };
 }
 
 export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = fetch) {
@@ -74,7 +91,20 @@ export function createProxyHandler(config: ProxyConfig, fetchImpl: ProxyFetch = 
     headers.delete("host");
     if (provider.apiKey) headers.set("authorization", `Bearer ${provider.apiKey}`);
     const upstreamBody = { ...body, model: selectedModel };
-    return fetchImpl(upstream, { method: "POST", headers, body: JSON.stringify(upstreamBody) });
+    const response = await fetchImpl(upstream, { method: "POST", headers, body: JSON.stringify(upstreamBody) });
+    if (!body.stream && config.ledger) {
+      try {
+        const usage = usageFromResponse(await response.clone().json());
+        if (usage) await config.ledger.record({
+          model: selectedEntry?.fullId ?? selectedModel,
+          provider: providerId,
+          ...usage,
+        });
+      } catch {
+        // Usage accounting is best effort and must not block the response.
+      }
+    }
+    return response;
   };
 }
 
