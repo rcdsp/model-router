@@ -9,7 +9,7 @@ A reusable, fail-open model-routing core with a native OpenCode integration. Fut
 - `@local/model-router-core` — harness-agnostic classification, TypeSafe Jev adapter, catalog, scoring, ledger, and routing contracts.
 - `@local/opencode-router` — OpenCode 2.4.1 v2 server plugin.
 - `docs/future-adapters/adapter-spec.md` — folded specifications for future Pi, Claude Code, and GUI adapters.
-- `experimental/local-proxy/` — workspace proxy package under incremental development; GUI support remains deferred.
+- `experimental/local-proxy/` — standalone OpenAI-compatible proxy v1; GUI client rollout remains deferred.
 
 ## How routing works
 
@@ -155,13 +155,14 @@ The ledger is best-effort. A 429 response or retry error cools down the affected
 
 ## Future adapters
 
-Future Pi and Claude Code work is intentionally folded out of the active workspace. The design notes are in [`docs/future-adapters/adapter-spec.md`](./docs/future-adapters/adapter-spec.md), and the proxy package is retained under `experimental/local-proxy/` while its contract is stabilized.
+Future Pi and Claude Code work is intentionally folded out of the active workspace. The design notes are in [`docs/future-adapters/adapter-spec.md`](./docs/future-adapters/adapter-spec.md), and the standalone proxy v1 lives under `experimental/local-proxy/`.
 
 ## Planning documents
 
-- [`PLAN.md`](./PLAN.md) — original architecture and goals.
-- [`tasks/plan.md`](./tasks/plan.md) — current implementation plan.
-- [`tasks/todo.md`](./tasks/todo.md) — task checklist.
+- [`docs/README.md`](./docs/README.md) — documentation index.
+- [`docs/architecture/overview.md`](./docs/architecture/overview.md) — original architecture and goals.
+- [`docs/planning/implementation-plan.md`](./docs/planning/implementation-plan.md) — current implementation plan.
+- [`docs/planning/checklist.md`](./docs/planning/checklist.md) — task checklist.
 
 ## License
 

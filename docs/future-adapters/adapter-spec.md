@@ -54,7 +54,7 @@ The adapter must document whether routing affects the current turn or only the n
 
 ## T3 Code and other GUI clients
 
-Use `packages/local-proxy` as an OpenAI-compatible localhost adapter:
+Use `experimental/local-proxy` as the current OpenAI-compatible localhost adapter; promote it to `packages/local-proxy` only if a future release requires a conventional package location:
 
 - Listen on a configurable loopback address only by default.
 - Accept `/v1/chat/completions` and preserve streaming, tools, images, model, and reasoning options where supported.
