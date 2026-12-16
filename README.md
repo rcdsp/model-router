@@ -53,10 +53,10 @@ bun install
 bun run install:opencode
 ```
 
-The installer copies a self-contained bundle to `~/.config/opencode/plugins/model-router`. Register this path in the active OpenCode configuration's `plugins` array. For the current local setup:
+The installer copies a self-contained bundle to `~/.config/opencode/plugins/model-router`. Register the **absolute installed path** in the active OpenCode configuration's `plugins` array:
 
 ```json
-"./plugins/model-router"
+"/home/USER/.config/opencode/plugins/model-router"
 ```
 
 Then restart OpenCode:

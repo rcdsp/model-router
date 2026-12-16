@@ -14,6 +14,9 @@ Incremental OpenAI-compatible loopback adapter for GUI clients such as T3 Code.
 - non-streaming and final streaming usage events are recorded when a ledger is supplied
 - upstream 429 responses record model cooldowns when a ledger is supplied
 - malformed requests and upstream transport failures return OpenAI-shaped errors
+- routed-provider transport failures retry the originally requested model once
+- optional bearer-token authentication protects non-health endpoints
+- non-loopback binding requires a bearer token; server shutdown is idempotent
 
 ## Example
 
@@ -38,4 +41,4 @@ createProxyServer({
 });
 ```
 
-The proxy is not yet a production gateway. Authentication policy, provider catalog synchronization, and graceful shutdown are still required before exposing it beyond loopback. Run its focused suite with `bun run test:proxy`; the root test command intentionally excludes this deferred adapter.
+The proxy is not yet a production gateway. Provider catalog synchronization and a real upstream smoke test remain before declaring standalone v1 complete. Run its focused suite with `bun run test:proxy`; the root test command intentionally excludes this adapter.

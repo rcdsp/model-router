@@ -147,10 +147,9 @@ These items are intentionally outside the active OpenCode milestone. Their speci
     - [x] Record model cooldowns on upstream HTTP 429 responses.
     - [x] Preserve provider API path prefixes, remove stale content length, and return safe upstream transport errors.
     - [x] Bind the server to loopback by default in `createProxyServer`.
+    - [x] Retry the exact requested model after a routed-provider transport or configuration failure.
+    - [x] Add optional bearer authentication, non-loopback startup protection, credential stripping, and idempotent shutdown.
   - Remaining slices:
-    - [ ] Define and test fallback when the routed provider is unavailable; preserve the originally requested model as the fail-open path.
-    - [ ] Add loopback/authentication policy and tests; keep unauthenticated loopback as the safe default unless configured otherwise.
-    - [ ] Add graceful shutdown and lifecycle tests.
     - [ ] Decide whether proxy catalog/model discovery remains explicit configuration for V1 or uses shared catalog synchronization.
     - [ ] Run one real OpenAI-compatible upstream or local-provider smoke test without committing credentials.
 
