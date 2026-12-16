@@ -10,7 +10,7 @@ roll back independently.
 
 | Track | From | To | Coupled to |
 |---|---|---|---|
-| **A. Runtime API** | `@opencode-ai/plugin`, `chat.message` | `@opencode/plugin@2.4.1`, `session.hook("prompt" \| "context" \| "experimental.model.resolve")` | Every routing decision |
+| **A. Runtime API** | `@opencode-ai/plugin`, `chat.message` | `@opencode/plugin@2.5.1`, `session.hook("prompt" \| "context" \| "experimental.model.resolve")` | Every routing decision |
 | **B. Persisted state** | `ledger.json` + `.opencode/model-router.json` with no version | Versioned, additive, readable by both old and new code | Task 6 (first write path) |
 | **C. Classifier** | Local heuristic / `@typesafe-ai/sdk` / direct `fetch` | One injected `JevClassifier` seam, heuristic fallback | Latency of every primary turn |
 
@@ -212,12 +212,12 @@ must be injected, not imported at the call site.
 | Bad or surprising routing | `MODEL_ROUTER_MODE=off`, `opencode reload` | Next turn resolves to the host's model; `plugin list` still shows the plugin | ~10 s |
 | One project misbehaves | Set `autoRouting: false` (or `mode: shadow`) in that project | Next turn in that project is unrouted; others unaffected | 1 turn |
 | Plugin fails to load / setup throws | `rm ~/.config/opencode/plugins/model-router`, `opencode reload` | `opencode plugin list` clean; chat works | < 1 min |
-| Hook missing or renamed by an OpenCode update | Set `off`; pin `@opencode/plugin@2.4.1`; file an issue | No mutation occurs; no crash | ~10 s |
+| Hook missing or renamed by an OpenCode update | Set `off`; pin the last verified `@opencode/plugin` + CLI pair; file an issue | No mutation occurs; no crash | ~10 s |
 | `ctx.model.list()` hangs | `off`; do not promote past S1 until bounded | Turn latency back to baseline | ~10 s |
 | Latency regression from Jev | Unset `TYPESAFE_API_KEY`; reload | Heuristic-only latency restored | ~10 s |
 | Ledger corrupt or malformed | `off`; restore `ledger.json.v1.bak`; verify JSON | Router loads; cooldowns sane | < 5 min |
 | Secret found in diagnostics | `diagnostics: false`; rotate the key; delete `/tmp/model-router-debug.log` | No key material in new logs | < 5 min |
-| Dependency/API break after upgrade | Repin `@opencode/plugin` + `@opencode/client` to `2.4.1`; `bun install` | `bun test`, `bun run check` pass | < 15 min |
+| Dependency/API break after upgrade | Repin `@opencode/plugin` + `@opencode/client` to the last verified pair; `bun install` | `bun test`, `bun run check` pass | < 15 min |
 
 ## Failure modes specific to this design
 

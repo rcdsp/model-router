@@ -4,7 +4,7 @@ Source plan: `docs/planning/implementation-plan.md`
 
 ## OpenCode MVP — complete
 
-- [x] Migrate to OpenCode `2.4.1` v2 plugin API.
+- [x] Migrate to OpenCode `2.5.1` v2 plugin API.
 - [x] Build context/model adapter and primary request routing.
 - [x] Add optional TypeSafe Jev classification with heuristic fallback.
 - [x] Register `spawn_routed_agent` with child-session isolation and fallback models.
@@ -25,7 +25,7 @@ Source plan: `docs/planning/implementation-plan.md`
 - [x] Live OpenCode request completes with routing diagnostics.
 - [x] Manual installation and TypeSafe service-environment instructions are documented.
 - [ ] Repeat installation and live smoke test on a separate Linux machine.
-- [ ] Validate the active OpenCode 2.5.1 runtime or explicitly retain 2.4.1 as the supported runtime.
+- [x] Validate the active OpenCode 2.5.1 runtime and document it as the supported runtime.
 
 ## Post-MVP backlog
 

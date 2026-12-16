@@ -21,6 +21,6 @@
 - Preserve fail-open behavior: routing, catalog, persistence, and upstream failures must not block the host or proxy unnecessarily.
 - Never put prompts, bearer tokens, provider keys, or credentials in diagnostics or error responses.
 - The proxy is loopback-only by default; non-loopback binding requires a bearer token.
-- Use the pinned `@opencode/plugin@2.4.1` and `@opencode/client@2.4.1` unless runtime compatibility is intentionally updated and verified.
+- Use the pinned `@opencode/plugin@2.5.1` and `@opencode/client@2.5.1`; update the complete OpenCode package family together if the runtime changes.
 - Keep model/provider availability explicit in proxy v1; shared catalog synchronization is a later enhancement.
 - Do not invent provider quota limits; observed ledger usage and configured quotas are distinct.

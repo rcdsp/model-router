@@ -7,7 +7,7 @@ A reusable, fail-open model-routing core with a native OpenCode integration. Fut
 ## Packages
 
 - `@local/model-router-core` — harness-agnostic classification, TypeSafe Jev adapter, catalog, scoring, ledger, and routing contracts.
-- `@local/opencode-router` — OpenCode 2.4.1 v2 server plugin.
+- `@local/opencode-router` — OpenCode 2.5.1 v2 server plugin.
 - `docs/future-adapters/adapter-spec.md` — folded specifications for future Pi, Claude Code, and GUI adapters.
 - `experimental/local-proxy/` — standalone OpenAI-compatible proxy v1; GUI client rollout remains deferred.
 
@@ -28,7 +28,7 @@ Jev is used only for main-request classification. Sub-agent routing remains loca
 ## Requirements
 
 - [Bun](https://bun.sh/)
-- OpenCode `2.4.1`
+- OpenCode `2.5.1`
 - Optional TypeSafe API key for Jev classification
 
 ## Development

@@ -4,11 +4,11 @@ Source architecture: `docs/architecture/overview.md`
 
 ## Overview
 
-Turn the routing core into a reusable, fail-open routing service with a verified OpenCode 2.4.1 v2 server adapter. The OpenCode MVP is complete: it routes primary requests, exposes project controls and `spawn_routed_agent`, persists observed usage/cooldowns, synchronizes catalog metadata with offline fallback, provides deterministic tests, and has a clean-machine installer. The local proxy and other harness adapters remain post-MVP work.
+Turn the routing core into a reusable, fail-open routing service with a verified OpenCode 2.5.1 v2 server adapter. The OpenCode MVP is complete: it routes primary requests, exposes project controls and `spawn_routed_agent`, persists observed usage/cooldowns, synchronizes catalog metadata with offline fallback, provides deterministic tests, and has a clean-machine installer. The local proxy and other harness adapters remain post-MVP work.
 
 ## Current State
 
-- **OpenCode MVP:** complete against the pinned OpenCode `2.4.1` package API; the active machine runs OpenCode `2.5.1`, which has plugin-list and model-metadata smoke coverage but is not yet a formally supported runtime.
+- **OpenCode MVP:** complete against the pinned OpenCode `2.5.1` package API and active OpenCode `2.5.1` runtime.
 - **Core:** heuristic classification, optional TypeSafe Jev classification, catalog synchronization, capability filtering, deterministic scoring, usage ledger, cooldown handling, and fail-open routing are implemented.
 - **Plugin:** v2 hooks route primary requests and effort variants; project toggle/status commands, metadata-only diagnostics, and `spawn_routed_agent` are implemented.
 - **Resilience:** usage extraction and 429/retry cooldowns persist across processes; malformed responses and filesystem/network failures fail open.
@@ -20,11 +20,10 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 - The local proxy is in progress; Pi, Claude Code, and GUI adapters remain deferred until the proxy contract is stable.
 - The clean-machine flow has been verified with a bundled temporary installation; a second physical Linux machine should still be used for final user acceptance.
 - Provider-specific usage payloads may expose more accounting fields than the current best-effort extractor recognizes.
-- OpenCode 2.5.1 runtime compatibility is not formally released; package dependencies remain pinned to 2.4.1 pending installation/configuration and live-hook acceptance.
 
 ## Architecture Decisions
 
-- Target OpenCode CLI `2.4.1` using the matching v2 package `@opencode/plugin@2.4.1` and its exact `@opencode/client@2.4.1` dependency. Do not use the legacy `@opencode-ai/plugin` API for the v2 adapter.
+- Target OpenCode CLI `2.5.1` using the matching v2 packages `@opencode/plugin@2.5.1` and `@opencode/client@2.5.1`. Do not use the legacy `@opencode-ai/plugin` API for the v2 adapter.
 - Keep routing decisions harness-agnostic. The OpenCode adapter translates `session.context`/model registry data into core contracts and applies decisions through `experimental.model.resolve`.
 - Ship a small vertical slice first: load v2 plugin → observe context → resolve a model → log decision. Add tools, commands, and accounting afterward.
 - Keep the local proxy adapter separate from harness-specific routing. The current v1 lives in `experimental/local-proxy` and serves clients that cannot expose an equivalent per-request hook through a common OpenAI-compatible endpoint.
@@ -37,8 +36,8 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 
 ### Phase 1: Verified OpenCode v2 routing
 
-- [x] **Task 1: Migrate to the OpenCode 2.4.1 v2 plugin API**
-  - Acceptance: the package uses `@opencode/plugin@2.4.1`; the v2 `Plugin.define({ id, setup })` entrypoint loads without warnings; legacy `@opencode-ai/plugin` imports are removed from the adapter.
+- [x] **Task 1: Migrate to the OpenCode 2.5.1 v2 plugin API**
+  - Acceptance: the package uses `@opencode/plugin@2.5.1`; the v2 `Plugin.define({ id, setup })` entrypoint loads without warnings; legacy `@opencode-ai/plugin` imports are removed from the adapter.
   - Verification: `opencode --version`; `opencode reload`; `opencode plugin list`; `bun run check`.
   - Dependencies: None.
   - Scope: Medium.
@@ -199,9 +198,8 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Dependencies: Tasks 3–5 and Task 14.
   - Scope: Small.
 
-- [ ] **Task 16: Validate the active OpenCode runtime**
-  - Gap: the repository pins `@opencode/plugin` and `@opencode/client` to 2.4.1, while the active machine runs OpenCode 2.5.1. The plugin is listed and model metadata normalization has been corrected, but formal compatibility is not yet claimed.
-  - Acceptance: document the supported plugin registration configuration, verify bundled installation and service loading on the target runtime, verify primary routing/toggle/tool/usage hooks, and either support 2.5.1 with updated dependency pins or explicitly retain 2.4.1 as the supported runtime.
+- [x] **Task 16: Validate the active OpenCode runtime**
+  - Acceptance: document the supported plugin registration configuration, verify bundled installation and service loading on OpenCode 2.5.1, and verify primary routing/toggle/tool/usage hooks.
   - Verification: clean bundled install, `opencode plugin list`, live simple/medium/high prompt checks, OFF/ON toggle check, `spawn_routed_agent`, and metadata-only diagnostics.
   - Dependencies: Tasks 11–15.
   - Scope: Medium.
@@ -221,7 +219,7 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 
 ## Resolved Decisions
 
-1. **Target runtime:** OpenCode CLI `2.4.1`. Task 1 must determine and pin the compatible npm plugin/SDK versions; CLI version and npm package version are not assumed to be identical.
+1. **Target runtime:** OpenCode CLI `2.5.1`, with matching `@opencode/plugin` and `@opencode/client` package versions. Do not assume CLI and package versions are interchangeable when upgrading.
 2. **Toggle:** provide an OpenCode command to enable/disable auto-routing, with state scoped to the current project through local settings.
 3. **Installation:** use the global OpenCode config/plugin installation. The toggle may write project-local state.
 4. **Quota interpretation:** provider limits are authoritative, but may not be available through a uniform SDK API. The local ledger tracks observed usage and cooldowns; explicit quota ceilings are optional configuration, not invented defaults.
@@ -242,4 +240,4 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 
 ## Source Notes
 
-OpenCode `2.4.1` was verified locally with `opencode --version`. Real requests confirmed prompt capture, heuristic/Jev classification seams, `experimental.model.resolve`, `model.request` mutation, actual assistant records using the routed model and variant, project controls, and child-session isolation. Automated fixtures cover usage persistence, 429 cooldowns, catalog refresh/cache fallback, capability eligibility, quota configuration, and deterministic scoring. The bundled installer and live `opencode run` flow were also verified. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/.
+OpenCode `2.5.1` was verified locally with `opencode --version`. Real requests confirmed prompt capture, heuristic/Jev classification seams, `experimental.model.resolve`, `model.request` mutation, actual assistant records using the routed model and variant, project controls, and child-session isolation. Automated fixtures cover usage persistence, 429 cooldowns, catalog refresh/cache fallback, capability eligibility, quota configuration, and deterministic scoring. The bundled installer and live `opencode run` flow were also verified. Sources: https://opencode.ai/docs/build/plugins/server/ and https://opencode.ai/docs/build/plugins/.
