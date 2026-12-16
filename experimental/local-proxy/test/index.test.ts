@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createProxyHandler } from "../src/index.ts";
+import { createProxyHandler, createProxyServer, isLoopbackHost } from "../src/index.ts";
 
 const models = [
   { providerId: "upstream", modelId: "fast", fullId: "upstream/fast", isFree: true },
@@ -218,5 +218,102 @@ describe("local proxy", () => {
     expect(await response.json()).toEqual({
       error: { message: "Upstream request failed", type: "upstream_error" },
     });
+  });
+
+  it("falls back to the requested model when the routed provider is unavailable", async () => {
+    let sentBody: any;
+    const requested = { providerId: "upstream", modelId: "fast", fullId: "upstream/fast", isFree: false };
+    const routed = {
+      providerId: "missing",
+      modelId: "heavy",
+      fullId: "missing/heavy",
+      isFree: false,
+      capabilities: { context: 1_000_000, output: 100_000, reasoning: true, toolCall: true },
+    };
+    const handler = createProxyHandler({
+      providers: { upstream: { baseUrl: "https://provider.test/v1" } },
+      availableModels: [requested, routed],
+    }, async (_url, init) => {
+      sentBody = JSON.parse(String(init?.body));
+      return Response.json({ ok: true });
+    });
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: requested.fullId, messages: [{ role: "user", content: "Architect a migration" }] }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect(sentBody.model).toBe(requested.fullId);
+  });
+
+  it("retries the requested model after a routed transport failure", async () => {
+    const calls: any[] = [];
+    const requested = { providerId: "upstream", modelId: "fast", fullId: "upstream/fast", isFree: false };
+    const routed = {
+      providerId: "other",
+      modelId: "heavy",
+      fullId: "other/heavy",
+      isFree: false,
+      capabilities: { context: 1_000_000, output: 100_000, reasoning: true, toolCall: true },
+    };
+    const handler = createProxyHandler({
+      providers: {
+        upstream: { baseUrl: "https://provider.test/v1" },
+        other: { baseUrl: "https://other.test/v1" },
+      },
+      availableModels: [requested, routed],
+    }, async (url, init) => {
+      calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+      if (calls.length === 1) throw new Error("routed transport failure");
+      return Response.json({ ok: true });
+    });
+
+    const response = await handler(new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: requested.fullId, messages: [{ role: "user", content: "Architect a migration" }] }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect(calls.map((call) => call.body.model)).toEqual(["heavy", requested.fullId]);
+    expect(calls[1].url).toBe("https://provider.test/v1/chat/completions");
+  });
+
+  it("requires the configured bearer token on protected endpoints", async () => {
+    const handler = createProxyHandler({ providers: {}, availableModels: models, authToken: "proxy-secret" });
+    const missing = await handler(new Request("http://localhost/router/status"));
+    const invalid = await handler(new Request("http://localhost/router/status", {
+      headers: { authorization: "Bearer wrong" },
+    }));
+    const valid = await handler(new Request("http://localhost/router/status", {
+      headers: { authorization: "Bearer proxy-secret" },
+    }));
+
+    expect(missing.status).toBe(401);
+    expect(invalid.status).toBe(401);
+    expect(valid.status).toBe(200);
+    expect(await missing.text()).not.toContain("proxy-secret");
+  });
+
+  it("leaves health checks available without bearer authentication", async () => {
+    const handler = createProxyHandler({ providers: {}, availableModels: models, authToken: "proxy-secret" });
+    expect((await handler(new Request("http://localhost/healthz"))).status).toBe(200);
+  });
+
+  it("recognizes loopback hostnames", () => {
+    expect(isLoopbackHost("127.0.0.1")).toBe(true);
+    expect(isLoopbackHost("::1")).toBe(true);
+    expect(isLoopbackHost("localhost")).toBe(true);
+    expect(isLoopbackHost("0.0.0.0")).toBe(false);
+  });
+
+  it("requires auth for non-loopback servers and supports idempotent shutdown", async () => {
+    expect(() => createProxyServer({ providers: {}, availableModels: models }, { hostname: "0.0.0.0", port: 0 })).toThrow("bearer token");
+    const server = createProxyServer({ providers: {}, availableModels: models }, { port: 0 });
+    expect(server.url.port).not.toBe("0");
+    const firstStop = server.stop();
+    const secondStop = server.stop();
+    expect(secondStop).toBe(firstStop);
+    await server.closed;
   });
 });
