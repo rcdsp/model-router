@@ -37,6 +37,7 @@ Jev is used only for main-request classification. Sub-agent routing remains loca
 bun install
 bun test
 bun run test:proxy
+bun run test:all
 bun run check
 ```
 

@@ -13,7 +13,7 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 - **Plugin:** v2 hooks route primary requests and effort variants; project toggle/status commands, metadata-only diagnostics, and `spawn_routed_agent` are implemented.
 - **Resilience:** usage extraction and 429/retry cooldowns persist across processes; malformed responses and filesystem/network failures fail open.
 - **Distribution:** `bun run install:opencode` produces and installs a self-contained plugin bundle without a development symlink. README documents TypeSafe configuration through `opencode service set env`.
-- **Validation:** 23 root tests and 11 proxy-focused tests pass, TypeScript checks pass, the bundle builds, the bundled plugin is installed and listed by the active OpenCode service, and prior live OpenCode requests returned `READY` with routing diagnostics.
+- **Validation:** 23 core/plugin tests and 17 proxy-focused tests pass (`bun run test:all`: 40 tests), TypeScript checks pass, the bundle builds, the bundled plugin is installed and listed by the active OpenCode service, and a live OpenCode 2.5.1 request returned `ROUTER_SMOKE`.
 
 ## Remaining Gaps
 
@@ -134,7 +134,7 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 
 These items are intentionally outside the active OpenCode milestone. Their specifications and an isolated proxy scaffold live under `docs/future-adapters/` and `experimental/`.
 
-- [ ] **Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter** *(in progress; GUI rollout remains deferred)*
+- [x] **Task 10: Add `experimental/local-proxy` as a reusable HTTP adapter** *(standalone v1 complete; GUI rollout remains deferred)*
   - Acceptance: an OpenAI-compatible localhost endpoint accepts prompts, routes through core, forwards supported upstream requests, records usage, and returns provider-compatible responses.
   - Verification: request/response contract tests, mocked upstream tests, and one real local-provider smoke test.
   - Dependencies: Tasks 7–9.
@@ -149,9 +149,8 @@ These items are intentionally outside the active OpenCode milestone. Their speci
     - [x] Bind the server to loopback by default in `createProxyServer`.
     - [x] Retry the exact requested model after a routed-provider transport or configuration failure.
     - [x] Add optional bearer authentication, non-loopback startup protection, credential stripping, and idempotent shutdown.
-  - Remaining slices:
-    - [ ] Decide whether proxy catalog/model discovery remains explicit configuration for V1 or uses shared catalog synchronization.
-    - [ ] Run one real OpenAI-compatible upstream or local-provider smoke test without committing credentials.
+  - V1 decision: model/provider availability is supplied explicitly through `ProxyConfig.availableModels`; shared catalog synchronization is deferred to a later proxy enhancement.
+  - Verification completed with mocked contract tests and a real local OpenAI-compatible upstream smoke test.
 
 - [x] **Task 11: Package and document clean-machine OpenCode installation**
   - Verification completed with a bundled install into a clean temporary plugin directory and successful import of the installed plugin.
@@ -161,7 +160,7 @@ These items are intentionally outside the active OpenCode milestone. Their speci
   - Scope: Medium.
 
 - [x] **Task 12: Review and release the OpenCode MVP**
-  - Verification completed: 23 root tests pass, type checking passes, the bundled plugin installs/imports from a clean temporary directory, OpenCode service restart succeeds, and a live `opencode run` returns `READY` with routing diagnostics.
+  - Verification completed: 23 core/plugin tests pass, type checking passes, the bundled plugin installs/imports from a clean temporary directory, OpenCode service restart succeeds, and a live `opencode run` returns `ROUTER_SMOKE` with the active OpenCode 2.5.1 runtime.
   - Acceptance: no known startup errors; routing, controls, sub-agent execution, usage/cooldown behavior, and fail-open behavior work end to end; no unbounded network calls occur in the message path; deferred Pi, Claude Code, proxy, and catalog extensions are explicitly listed.
   - Verification: `bun test`, `bun run check`, clean-machine installation, manual OpenCode checklist, and code review.
   - Dependencies: Tasks 6–8 and 11.
@@ -175,7 +174,7 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 - [x] Cooldowns and usage persist.
 - [x] Clean-machine bundled installation works.
 - [x] Manual test instructions are reproducible.
-- [ ] Local proxy, Pi, Claude Code, and GUI adapters remain deferred.
+- [x] Local proxy standalone v1 is complete; Pi, Claude Code, and GUI rollout remain deferred.
 
 ### OpenCode Improvements and Corrections
 

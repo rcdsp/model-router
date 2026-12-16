@@ -87,7 +87,7 @@ describe("local proxy", () => {
       providers: { upstream: { baseUrl: "https://provider.test" } },
       availableModels: models,
       ledger: {
-        record: async (event) => usage.push(event),
+        record: async (event) => { usage.push(event); },
         cooldown: async () => undefined,
       },
     }, async () => Response.json({
@@ -116,7 +116,7 @@ describe("local proxy", () => {
       availableModels: models,
       ledger: {
         record: async () => undefined,
-        cooldown: async (model, durationMs) => cooldowns.push({ model, durationMs }),
+        cooldown: async (model, durationMs) => { cooldowns.push({ model, durationMs }); },
       },
     }, async () => new Response("rate limited", { status: 429 }));
 
@@ -163,7 +163,7 @@ describe("local proxy", () => {
       providers: { upstream: { baseUrl: "https://provider.test" } },
       availableModels: models,
       ledger: {
-        record: async (event) => usage.push(event),
+        record: async (event) => { usage.push(event); },
         cooldown: async () => undefined,
       },
     }, async () => new Response(stream, {

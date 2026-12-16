@@ -18,7 +18,7 @@ Source plan: `tasks/plan.md`
 
 ## MVP validation
 
-- [x] `bun test` passes: 23 root tests; `bun run test:proxy` passes 11 focused proxy tests.
+- [x] `bun test` passes: 23 core/plugin tests; `bun run test:proxy` passes 17 focused proxy tests; `bun run test:all` passes 40 tests.
 - [x] `bun run check` passes.
 - [x] OpenCode bundle builds successfully.
 - [x] Bundled plugin installs/imports from a clean temporary directory.
@@ -29,7 +29,7 @@ Source plan: `tasks/plan.md`
 
 ## Post-MVP backlog
 
-- [ ] Complete the local OpenAI-compatible proxy: provider fallback, authentication policy, graceful shutdown, catalog decision, and real upstream smoke test remain.
+- [x] Complete standalone v1 of the local OpenAI-compatible proxy; shared catalog synchronization remains a future enhancement.
 - [ ] Add Pi adapter.
 - [ ] Add Claude Code adapter.
 - [ ] Add GUI/client adapters.
