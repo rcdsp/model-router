@@ -91,7 +91,18 @@ describe("OpenCode v2 plugin", () => {
       },
     };
 
-    await plugin.setup(context as never);
+    const typesafeKey = process.env.TYPESAFE_API_KEY;
+    const jevKey = process.env.JEV_API_KEY;
+    delete process.env.TYPESAFE_API_KEY;
+    delete process.env.JEV_API_KEY;
+    try {
+      await plugin.setup(context as never);
+    } finally {
+      if (typesafeKey === undefined) delete process.env.TYPESAFE_API_KEY;
+      else process.env.TYPESAFE_API_KEY = typesafeKey;
+      if (jevKey === undefined) delete process.env.JEV_API_KEY;
+      else process.env.JEV_API_KEY = jevKey;
+    }
     const toolResult = await tools.get("spawn_routed_agent")?.execute({ prompt: "Look up the answer" }, { sessionID: "session" });
     expect(toolResult.output).toBe("child result");
     expect(toolResult.metadata.model).toBe("test/fast");
