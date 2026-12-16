@@ -19,4 +19,4 @@ cat > "$target/package.json" <<'JSON'
 JSON
 
 printf 'Installed bundled OpenCode plugin at %s\n' "$target"
-printf 'Add "./plugins/model-router" to the plugins array in ~/.config/opencode/cli.json, then restart OpenCode.\n'
+printf 'Add "./plugins/model-router" to the plugins array in ~/.config/opencode/opencode.json, then restart OpenCode.\n'
