@@ -18,11 +18,11 @@ Source plan: `docs/planning/implementation-plan.md`
 
 ## MVP validation
 
-- [x] `bun test` passes: 23 core/plugin tests; `bun run test:proxy` passes 17 focused proxy tests; `bun run test:all` passes 40 tests.
+- [x] `bun test` passes: 24 core/plugin tests; `bun run test:proxy` passes 17 focused proxy tests; `bun run test:all` passes 41 tests.
 - [x] `bun run check` passes.
 - [x] OpenCode bundle builds successfully.
 - [x] Bundled plugin installs/imports from a clean temporary directory.
-- [x] Live OpenCode request completes with routing diagnostics.
+- [x] Live OpenCode requests complete for simple, medium, and complex prompts; medium routing safely omits unsupported model effort variants.
 - [x] Manual installation and TypeSafe service-environment instructions are documented.
 - [ ] Repeat installation and live smoke test on a separate Linux machine.
 - [x] Validate the active OpenCode 2.5.1 runtime and document it as the supported runtime.

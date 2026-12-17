@@ -46,6 +46,21 @@ describe("OpenCode v2 plugin", () => {
     }]);
   });
 
+  it("preserves supported model variants for effort compatibility", () => {
+    expect(modelsFromRegistry([{
+      providerID: "provider",
+      id: "model",
+      variants: [{ id: "low" }, { id: "high" }],
+    }])).toEqual([{
+      providerId: "provider",
+      modelId: "model",
+      fullId: "provider/model",
+      isFree: false,
+      variants: ["low", "high"],
+      capabilities: { toolCall: undefined, context: undefined, output: undefined },
+    }]);
+  });
+
   it("has the documented plugin identity and setup contract", () => {
     expect(plugin.id).toBe("local.model-router");
     expect(plugin.setup).toBeFunction();

@@ -18,6 +18,7 @@ export interface AvailableModel {
   modelId: string;
   fullId: string;
   isFree: boolean;
+  variants?: string[];
   capabilities?: Partial<ModelCapabilities>;
 }
 

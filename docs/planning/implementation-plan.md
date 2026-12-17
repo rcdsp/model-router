@@ -8,12 +8,12 @@ Turn the routing core into a reusable, fail-open routing service with a verified
 
 ## Current State
 
-- **OpenCode MVP:** complete against the pinned OpenCode `2.5.1` package API and active OpenCode `2.5.1` runtime.
+- **OpenCode MVP:** complete against the pinned OpenCode `2.5.1` package API and active OpenCode `2.5.1` runtime. The adapter preserves discovered model variants and only applies a routed effort when the selected model supports it.
 - **Core:** heuristic classification, optional TypeSafe Jev classification, catalog synchronization, capability filtering, deterministic scoring, usage ledger, cooldown handling, and fail-open routing are implemented.
 - **Plugin:** v2 hooks route primary requests and effort variants; project toggle/status commands, metadata-only diagnostics, and `spawn_routed_agent` are implemented.
 - **Resilience:** usage extraction and 429/retry cooldowns persist across processes; malformed responses and filesystem/network failures fail open.
 - **Distribution:** `bun run install:opencode` produces and installs a self-contained plugin bundle without a development symlink. README documents TypeSafe configuration through `opencode service set env`.
-- **Validation:** 23 core/plugin tests and 17 proxy-focused tests pass (`bun run test:all`: 40 tests), TypeScript checks pass, the bundle builds, the bundled plugin is installed and listed by the active OpenCode service, and a live OpenCode 2.5.1 request returned `ROUTER_SMOKE`.
+- **Validation:** 24 core/plugin tests and 17 proxy-focused tests pass (`bun run test:all`: 41 tests), TypeScript checks pass, the bundle builds, the bundled plugin is installed and listed by the active OpenCode service, and live simple, medium, and complex OpenCode 2.5.1 requests complete successfully. Unsupported effort variants are omitted rather than sent to OpenCode.
 
 ## Remaining Gaps
 
@@ -200,7 +200,7 @@ These items are intentionally outside the active OpenCode milestone. Their speci
 
 - [x] **Task 16: Validate the active OpenCode runtime**
   - Acceptance: document the supported plugin registration configuration, verify bundled installation and service loading on OpenCode 2.5.1, and verify primary routing/toggle/tool/usage hooks.
-  - Verification: clean bundled install, `opencode plugin list`, live simple/medium/high prompt checks, OFF/ON toggle check, `spawn_routed_agent`, and metadata-only diagnostics.
+  - Verification: clean bundled install, `opencode plugin list`, live simple/medium/complex prompt checks, OFF/ON toggle check, `spawn_routed_agent`, and metadata-only diagnostics. The medium live check specifically confirms that a model without a `medium` variant no longer causes `provider.no-route`.
   - Dependencies: Tasks 11–15.
   - Scope: Medium.
 

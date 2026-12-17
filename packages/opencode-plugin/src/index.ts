@@ -63,6 +63,7 @@ export function formatRouteDiagnostic(input: {
   orchestration: boolean;
   model: string;
   effort: string;
+  appliedEffort?: string;
   tier: string;
   fallback: boolean;
 }): string {
@@ -73,7 +74,7 @@ export function formatRouteDiagnostic(input: {
     `Role: ${input.role}`,
     `Orchestration: ${input.orchestration ? "recommended" : "not recommended"}`,
     `Model: ${input.model}`,
-    `Thinking effort: ${input.effort}`,
+    `Thinking effort: ${input.effort}${input.appliedEffort && input.appliedEffort !== input.effort ? ` (applied: ${input.appliedEffort})` : ""}`,
     `Tier: ${input.tier}`,
     `Fallback available: ${input.fallback ? "yes" : "no"}`,
   ].join("\n");
@@ -99,13 +100,19 @@ function modelsFromRegistry(models: readonly unknown[]): AvailableModel[] {
       cost?: { input?: unknown; output?: unknown } | Array<{ input?: unknown; output?: unknown }>;
       capabilities?: { tools?: unknown; context?: unknown; output?: unknown };
       limit?: { context?: unknown; output?: unknown };
+      variants?: unknown;
     };
     if (typeof value.providerID !== "string" || typeof value.id !== "string") continue;
+    const variants = Array.isArray(value.variants)
+      ? value.variants.map((variant) => typeof variant === "string" ? variant : variant && typeof variant === "object" && typeof (variant as { id?: unknown }).id === "string" ? (variant as { id: string }).id : undefined)
+        .filter((variant): variant is string => typeof variant === "string")
+      : undefined;
     result.push({
       providerId: value.providerID,
       modelId: value.id,
       fullId: `${value.providerID}/${value.id}`,
       isFree: Array.isArray(value.cost) ? value.cost.length > 0 && (value.cost[0] as any)?.input === 0 && (value.cost[0] as any)?.output === 0 : value.cost?.input === 0 && value.cost?.output === 0,
+      ...(variants ? { variants } : {}),
       capabilities: {
         toolCall: typeof value.capabilities?.tools === "boolean" ? value.capabilities.tools : undefined,
         context: typeof value.limit?.context === "number"
@@ -125,7 +132,7 @@ export const ModelRouterPlugin = Plugin.define({
   async setup(ctx) {
     const contexts = new Map<string, SessionContext>();
     const classifications = new Map<string, { prompt: string; value: Classification }>();
-    const decisions = new Map<string, { providerId: string; modelId: string; effort: string }>();
+    const decisions = new Map<string, { providerId: string; modelId: string; effort: string; variants?: string[] }>();
     const subagentSessions = new Set<string>();
     const jevConfig = jevConfigFrom(ctx.options);
     const jev: JevClassifier | undefined = jevConfig ? createJevClassifier(jevConfig) : undefined;
@@ -291,7 +298,9 @@ export const ModelRouterPlugin = Plugin.define({
         const model = event.model as { providerID: string; id: string; variant?: string };
         model.providerID = decision.providerId;
         model.id = decision.modelId;
-        model.variant = decision.effort;
+        model.variant = decision.variants === undefined || decision.variants.includes(decision.effort)
+          ? decision.effort
+          : undefined;
         log("model-applied", { sessionID: event.sessionID, model: `${model.providerID}/${model.id}`, effort: model.variant });
       }
       log("model-request", { sessionID: event.sessionID, kind: event.kind, model: `${event.model.providerID}/${event.model.id}` });
@@ -337,12 +346,20 @@ export const ModelRouterPlugin = Plugin.define({
           estimatedContextTokens: context?.estimatedContextTokens,
         };
         const decision = await routeMainPrompt(request);
-        decisions.set(event.sessionID, { providerId: decision.model.providerId, modelId: decision.model.modelId, effort: decision.effort });
+        decisions.set(event.sessionID, {
+          providerId: decision.model.providerId,
+          modelId: decision.model.modelId,
+          effort: decision.effort,
+          variants: decision.model.variants,
+        });
         log("classified", { sessionID: event.sessionID, source: classification.source, complexity: classification.complexity });
         const resolvedModel = event.model as { providerID: string; id: string; variant?: string };
         resolvedModel.providerID = decision.model.providerId;
         resolvedModel.id = decision.model.modelId;
-        resolvedModel.variant = decision.effort;
+        const appliedEffort = decision.model.variants === undefined || decision.model.variants.includes(decision.effort)
+          ? decision.effort
+          : undefined;
+        resolvedModel.variant = appliedEffort;
         const fallback = decision.fallbackChain.length > 0;
         const diagnostic = {
           sessionID: event.sessionID,
@@ -352,6 +369,7 @@ export const ModelRouterPlugin = Plugin.define({
           orchestration: classification.orchestration,
           model: decision.model.fullId,
           effort: decision.effort,
+          appliedEffort,
           tier: decision.tier,
           fallback,
           resolved: `${resolvedModel.providerID}/${resolvedModel.id}`,
