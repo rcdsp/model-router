@@ -18,7 +18,8 @@
     "test:proxy": "bun test experimental/local-proxy/test",
     "test:all": "bun test packages/core/test packages/opencode-plugin/test experimental/local-proxy/test",
     "build:opencode": "bun build packages/opencode-plugin/src/index.ts --outfile packages/opencode-plugin/dist/index.js --target bun",
-    "install:opencode": "bash scripts/install-opencode.sh"
+    "install:opencode": "bash scripts/install-opencode.sh",
+    "package:opencode": "bash scripts/package-opencode.sh"
   },
   "devDependencies": {
     "@types/bun": "latest",

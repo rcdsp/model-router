@@ -84,6 +84,32 @@ The bundled installer supports a custom destination for testing or managed envir
 OPENCODE_PLUGIN_DIR="$HOME/.config/opencode/plugins/model-router" bun run install:opencode
 ```
 
+### npm package
+
+The repository remains a monorepo for development, but the OpenCode plugin can be
+released as a self-contained npm package. Build the package tarball locally with:
+
+```bash
+bun run package:opencode
+```
+
+This writes an `rcdsp-model-router-0.1.0.tgz` artifact under
+`packages/opencode-plugin/`. The published package bundles the routing core and
+OpenCode runtime into `dist/index.js`; only `effect` remains an npm runtime
+dependency. Verify the artifact before publishing:
+
+```bash
+tar -tzf packages/opencode-plugin/rcdsp-model-router-0.1.0.tgz
+npm publish packages/opencode-plugin/rcdsp-model-router-0.1.0.tgz --access public
+```
+
+After publication, users can install it through OpenCode:
+
+```bash
+opencode plugin add @rcdsp/model-router
+opencode plugin list
+```
+
 ## Jev classification
 
 The plugin uses TypeSafe's documented HTTP API directly because OpenCode runs on Bun and the current JavaScript SDK has a response-buffering incompatibility there. The plugin sends one batched request to:

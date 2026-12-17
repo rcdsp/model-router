@@ -5,6 +5,7 @@ node_modules/
 !.env.example
 dist/
 packages/opencode-plugin/dist/
+packages/opencode-plugin/*.tgz
 coverage/
 *.log
 .turbo/
